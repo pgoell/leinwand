@@ -5,8 +5,41 @@
   padding: 8px 12px;
   overflow-wrap: break-word;
   white-space: pre-wrap;
+  line-break: auto;
 }
 
-.text p {
+.text p,
+.text ul,
+.text ol {
   margin: 0;
+}
+
+.text ul,
+.text ol {
+  padding: 0 0 0 1.25em;
+}
+
+.text ol {
+  padding-left: 1.6em;
+}
+
+.text strong {
+  font-weight: 700;
+}
+
+.typing {
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.typing ::selection {
+  background: rgb(47 111 237 / 30%);
+}
+
+/** A slide that can scroll would jump when the caret goes past its edge. */
+.slide-content:has(.typing),
+.viewport:has(.typing) {
+  overflow: clip;
 }
