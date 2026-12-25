@@ -131,6 +131,9 @@ test("the field and the bar at the selection never lie on each other", async () 
   for (const id of ["s2b1", "s2b3", "s2b6"]) {
     for (const height of [900, 560]) {
       await page.setViewportSize({ width: 1200, height });
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => setTimeout(done))),
+      );
       await pick(page, [id]);
       await page.keyboard.press(`${MOD}+Enter`);
       const placed = async () => {
