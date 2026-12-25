@@ -17,6 +17,8 @@ const BODY = "s2b6";
 
 const startTyping = (id: string, caret: Caret = "end") =>
   page.evaluate(([block, where]) => leinwand.edit(block, where), [id, caret] as [string, Caret]);
+const type = (text: string) => page.keyboard.type(text);
+const press = (key: string) => page.keyboard.press(key);
 const undo = () => page.evaluate(() => leinwand.undo());
 
 const blockNow = (id: string) =>
@@ -78,7 +80,7 @@ for (const align of ["left", "center", "right"] as const) {
     const before = await page.screenshot();
     await startTyping(BODY);
     expect((await page.screenshot()).equals(before)).toBe(true);
-    await page.keyboard.press("Escape");
+    await press("Escape");
     expect(await editing()).toBe(null);
     expect((await page.screenshot()).equals(before)).toBe(true);
   });
@@ -86,17 +88,17 @@ for (const align of ["left", "center", "right"] as const) {
 
 test("what is typed looks the same once the typing has ended", async () => {
   await startTyping(BODY);
-  await page.keyboard.type(" fi ffl  \n- x");
-  await page.keyboard.press("Shift+Enter");
+  await type(" fi ffl  \n- x");
+  await press("Shift+Enter");
   const before = await page.screenshot();
-  await page.keyboard.press("Escape");
+  await press("Escape");
   expect((await page.screenshot()).equals(before)).toBe(true);
 });
 
 test("a stretch of typing lands after a pause, as one step of undo", async () => {
   const start = await version();
   await startTyping(TITLE);
-  await page.keyboard.type(", and more");
+  await type(", and more");
   expect(await version()).toBe(start);
   await landed(start);
   expect(await version()).toBe(start + 1);
@@ -109,20 +111,20 @@ test("a stretch of typing lands after a pause, as one step of undo", async () =>
 
 test("undo and redo while typing, with the caret where the change was", async () => {
   await startTyping(TITLE, await pointAt(TITLE, 0, 6));
-  await page.keyboard.type("good ");
-  await page.keyboard.press(`${MOD}+z`);
+  await type("good ");
+  await press(`${MOD}+z`);
   expect(await onScreen(TITLE)).toBe("Three things this season");
-  await page.keyboard.press(`${MOD}+Shift+z`);
+  await press(`${MOD}+Shift+z`);
   expect(await onScreen(TITLE)).toBe("Three good things this season");
-  await page.keyboard.type("new ");
-  await page.keyboard.press("Escape");
+  await type("new ");
+  await press("Escape");
   expect(await parasOf(TITLE)).toEqual(plain("Three good new things this season"));
 });
 
 test("Escape keeps what was typed, and the block stays selected", async () => {
   await startTyping(TITLE);
-  await page.keyboard.type("!");
-  await page.keyboard.press("Escape");
+  await type("!");
+  await press("Escape");
   expect(await parasOf(TITLE)).toEqual(plain("Three things this season!"));
   expect(await page.evaluate(() => leinwand.selection())).toEqual([TITLE]);
   await undo();
@@ -131,14 +133,14 @@ test("Escape keeps what was typed, and the block stays selected", async () => {
 
 test("selecting something else, or leaving the slide, keeps what was typed", async () => {
   await startTyping(TITLE);
-  await page.keyboard.type("1");
+  await type("1");
   await page.evaluate(() => leinwand.select(["s2b2"]));
   expect(await parasOf(TITLE)).toEqual(plain("Three things this season1"));
   await startTyping(TITLE);
-  await page.keyboard.type("2");
+  await type("2");
   await startTyping(BODY);
   expect(await parasOf(TITLE)).toEqual(plain("Three things this season12"));
-  await page.keyboard.type(" Yes.");
+  await type(" Yes.");
   await page.evaluate(() => leinwand.open(null));
   expect(await parasOf(BODY)).toEqual(
     plain("Six sea kayaks replace the oldest of the fleet. Yes."),
@@ -148,7 +150,7 @@ test("selecting something else, or leaving the slide, keeps what was typed", asy
 
 test("a click beside the slide ends the typing and keeps it", async () => {
   await startTyping(TITLE);
-  await page.keyboard.type("!");
+  await type("!");
   await page.mouse.click(20, 500);
   expect(await editing()).toBe(null);
   expect(await parasOf(TITLE)).toEqual(plain("Three things this season!"));
@@ -157,8 +159,8 @@ test("a click beside the slide ends the typing and keeps it", async () => {
 test("a text that was emptied goes away, and one undo brings all of it back", async () => {
   const start = await version();
   await startTyping(TITLE, "all");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.press("Escape");
+  await press("Backspace");
+  await press("Escape");
   expect(await blockNow(TITLE)).toBeUndefined();
   expect(await page.evaluate(() => leinwand.selection())).toEqual([]);
   expect(await page.locator(`[data-block="${TITLE}"]`).count()).toBe(0);
@@ -169,7 +171,7 @@ test("a text that was emptied goes away, and one undo brings all of it back", as
 
 test("an emptied text goes away also when something else is selected", async () => {
   await startTyping(TITLE, "all");
-  await page.keyboard.press("Delete");
+  await press("Delete");
   await page.evaluate(() => leinwand.select(["s2b2"]));
   expect(await blockNow(TITLE)).toBeUndefined();
   expect(await page.evaluate(() => leinwand.selection())).toEqual(["s2b2"]);
@@ -196,12 +198,12 @@ test("the key that starts the typing lands in the text, also in a new block", as
     };
     window.addEventListener("keydown", start);
   });
-  await page.keyboard.type("xyz");
+  await type("xyz");
   expect(await onScreen(TITLE)).toBe("Three things this seasonxyz");
-  await page.keyboard.press("Escape");
-  await page.keyboard.type("new");
+  await press("Escape");
+  await type("new");
   expect(await onScreen("fresh")).toBe("new");
-  await page.keyboard.press("Escape");
+  await press("Escape");
   expect(await parasOf("fresh")).toEqual(plain("new"));
 });
 
@@ -212,12 +214,12 @@ test("the caret opens where the person pointed, or around everything", async () 
     [0, 30],
   ] as const) {
     await startTyping(BODY, await pointAt(BODY, line, offset));
-    await page.keyboard.type("|");
+    await type("|");
     expect((await onScreen(BODY)).indexOf("|")).toBe(offset);
-    await page.keyboard.press("Backspace");
+    await press("Backspace");
   }
   await startTyping(BODY, "all");
-  await page.keyboard.type("Gone");
+  await type("Gone");
   expect(await onScreen(BODY)).toBe("Gone");
 });
 
@@ -229,14 +231,14 @@ test("the caret opens at the point also when something lies over the slide", asy
     document.body.append(cover);
   });
   await startTyping(BODY, point);
-  await page.keyboard.type("|");
+  await type("|");
   expect((await onScreen(BODY)).indexOf("|")).toBe(12);
 });
 
 test("a point below the text opens it at its last line", async () => {
   const last = await pointAt(BODY, 0, 46);
   await startTyping(BODY, { x: last.x + 40, y: last.y + 90 });
-  await page.keyboard.type("|");
+  await type("|");
   expect(await onScreen(BODY)).toMatch(/fleet\.\|$/);
 });
 
@@ -249,11 +251,11 @@ test("the mouse puts the caret and marks a stretch", async () => {
   await page.mouse.move(to.x, to.y, { steps: 5 });
   await page.mouse.up();
   expect(await page.evaluate(() => getSelection()?.toString())).toBe("sea kayaks");
-  await page.keyboard.type("boats");
+  await type("boats");
   expect(await onScreen(BODY)).toBe("Six boats replace the oldest of the fleet.");
   const spot = await pointAt(BODY, 0, 3);
   await page.mouse.click(spot.x, spot.y);
-  await page.keyboard.type("ty");
+  await type("ty");
   expect(await onScreen(BODY)).toBe("Sixty boats replace the oldest of the fleet.");
   await page.mouse.dblclick(spot.x + 30, spot.y);
   expect(await page.evaluate(() => getSelection()?.toString())).toBe("boats");
@@ -261,42 +263,42 @@ test("the mouse puts the caret and marks a stretch", async () => {
 
 test("bold and italic from the keyboard, each a step of its own", async () => {
   await startTyping(TITLE);
-  await page.keyboard.type(" is ");
-  await page.keyboard.press(`${MOD}+b`);
-  await page.keyboard.type("on");
-  await page.keyboard.press(`${MOD}+b`);
-  await page.keyboard.type("!");
-  await page.keyboard.press("Escape");
+  await type(" is ");
+  await press(`${MOD}+b`);
+  await type("on");
+  await press(`${MOD}+b`);
+  await type("!");
+  await press("Escape");
   expect((await parasOf(TITLE))?.[0]?.runs).toEqual([
     { text: "Three things this season is " },
     { text: "on", bold: true },
     { text: "!" },
   ]);
   await startTyping(TITLE, "all");
-  await page.keyboard.press(`${MOD}+i`);
+  await press(`${MOD}+i`);
   expect((await parasOf(TITLE))?.[0]?.runs.every(({ italic }) => italic)).toBe(true);
-  await page.keyboard.press(`${MOD}+z`);
+  await press(`${MOD}+z`);
   expect((await parasOf(TITLE))?.[0]?.runs.some(({ italic }) => italic)).toBe(false);
 });
 
 test("Enter keeps bold going into the next paragraph", async () => {
   await startTyping(TITLE);
-  await page.keyboard.press(`${MOD}+b`);
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("x");
-  await page.keyboard.press("Escape");
+  await press(`${MOD}+b`);
+  await press("Enter");
+  await type("x");
+  await press("Escape");
   expect((await parasOf(TITLE))?.[1]?.runs).toEqual([{ text: "x", bold: true }]);
 });
 
 test("Enter in a list goes on with it, and on an empty item leaves it", async () => {
   await setContent(BODY, { paras: bullets("a", "c") });
   await startTyping(BODY, "all");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("End");
-  await page.keyboard.type("\nb\n");
+  await press("ArrowLeft");
+  await press("End");
+  await type("\nb\n");
   expect(await page.locator(`[data-block="${BODY}"] li`).count()).toBe(4);
-  await page.keyboard.type("\nout");
-  await page.keyboard.press("Escape");
+  await type("\nout");
+  await press("Escape");
   expect(await parasOf(BODY)).toEqual([...bullets("a", "b"), ...plain("out"), ...bullets("c")]);
   await undo();
   expect(await parasOf(BODY)).toEqual(bullets("a", "c"));
@@ -305,28 +307,28 @@ test("Enter in a list goes on with it, and on an empty item leaves it", async ()
 test("Backspace at the start of an item leaves the list, and then joins the lines", async () => {
   await setContent(BODY, { paras: bullets("a", "b", "c") });
   await startTyping(BODY, await pointAt(BODY, 1, 0));
-  await page.keyboard.press("Backspace");
+  await press("Backspace");
   expect(await page.locator(`[data-block="${BODY}"] ul`).count()).toBe(2);
-  await page.keyboard.press("Backspace");
-  await page.keyboard.type("-");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Delete");
-  await page.keyboard.press("Escape");
+  await press("Backspace");
+  await type("-");
+  await press("End");
+  await press("Delete");
+  await press("Escape");
   expect(await parasOf(BODY)).toEqual(bullets("a-bc"));
 });
 
 test("Shift+Enter breaks the line inside the paragraph, and typing goes on there", async () => {
   await startTyping(TITLE, "all");
-  await page.keyboard.type("one");
-  await page.keyboard.press("Shift+Enter");
-  await page.keyboard.type("two");
-  await page.keyboard.press("Shift+Enter");
-  await page.keyboard.press("Shift+Enter");
-  await page.keyboard.type("x");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.press("Backspace");
-  await page.keyboard.type("three");
-  await page.keyboard.press("Escape");
+  await type("one");
+  await press("Shift+Enter");
+  await type("two");
+  await press("Shift+Enter");
+  await press("Shift+Enter");
+  await type("x");
+  await press("Backspace");
+  await press("Backspace");
+  await type("three");
+  await press("Escape");
   expect(await parasOf(TITLE)).toEqual(plain("one\ntwo\nthree"));
 });
 
@@ -337,9 +339,9 @@ test("typing and cutting over paragraphs of different kinds leaves one", async (
   await page.keyboard.down("Shift");
   await page.mouse.click(to.x, to.y);
   await page.keyboard.up("Shift");
-  await page.keyboard.type("X");
-  await page.keyboard.press(`${MOD}+z`);
-  await page.keyboard.press(`${MOD}+Shift+z`);
+  await type("X");
+  await press(`${MOD}+z`);
+  await press(`${MOD}+Shift+z`);
   expect(await parasOf(BODY)).toEqual([...plain("aXd"), ...bullets("ef")]);
 });
 
@@ -351,12 +353,12 @@ test("cut and paste keep the marks and the lists", async () => {
   ];
   await setContent(BODY, { paras });
   await startTyping(BODY, "all");
-  await page.keyboard.press(`${MOD}+x`);
+  await press(`${MOD}+x`);
   expect((await onScreen(BODY)).trim()).toBe("");
   const before = await version();
-  await page.keyboard.press(`${MOD}+v`);
+  await press(`${MOD}+v`);
   expect(await version()).toBe(before);
-  await page.keyboard.press("Escape");
+  await press("Escape");
   expect(await parasOf(BODY)).toEqual(paras);
 });
 
@@ -378,7 +380,7 @@ test("a paste from another program brings its text, bold, italic and lists, and 
       <script>window.stolen = 1</script><img src=x onerror="window.stolen = 1"></b><!--EndFragment--></body></html>`,
     "text/plain": "not this",
   });
-  await page.keyboard.press("Escape");
+  await press("Escape");
   expect(await parasOf(TITLE)).toEqual([
     ...plain("Plan of the day"),
     {
@@ -399,24 +401,24 @@ test("a paste from another program brings its text, bold, italic and lists, and 
 test("a paste of lines into a list gives items, and is a step of its own", async () => {
   await setContent(BODY, { paras: bullets("ad") });
   await startTyping(BODY, await pointAt(BODY, 0, 1));
-  await page.keyboard.type("b");
+  await type("b");
   await paste({ "text/plain": "x\r\ny" });
   expect(await parasOf(BODY)).toEqual(bullets("abx", "yd"));
-  await page.keyboard.press(`${MOD}+z`);
+  await press(`${MOD}+z`);
   expect(await parasOf(BODY)).toEqual(bullets("abd"));
 });
 
 test("the box grows with its text, in the same step, and never shrinks", async () => {
   const start = await boxOf(page, TITLE);
   await startTyping(TITLE);
-  await page.keyboard.type("\nand\nmore");
+  await type("\nand\nmore");
   const grown = await boxOf(page, TITLE);
   expect(grown.h).toBeGreaterThan(start.h);
-  await page.keyboard.press("Escape");
+  await press("Escape");
   expect((await blockNow(TITLE))?.box).toEqual(grown);
   await startTyping(TITLE);
-  for (const _ of "\nmore") await page.keyboard.press("Backspace");
-  await page.keyboard.press("Escape");
+  for (const _ of "\nmore") await press("Backspace");
+  await press("Escape");
   expect((await blockNow(TITLE))?.box).toEqual(grown);
   await undo();
   await undo();
@@ -427,17 +429,17 @@ test("the box grows with its text, in the same step, and never shrinks", async (
 test("a box that grew while typing goes back when the text does", async () => {
   const start = await boxOf(page, TITLE);
   await startTyping(TITLE);
-  await page.keyboard.type("\nab");
+  await type("\nab");
   expect((await boxOf(page, TITLE)).h).toBeGreaterThan(start.h);
-  for (const _ of "\nab") await page.keyboard.press("Backspace");
+  for (const _ of "\nab") await press("Backspace");
   expect(await boxOf(page, TITLE)).toEqual(start);
 });
 
 test("the slide does not scroll when the caret goes past its edge", async () => {
   await startTyping(BODY);
   const before = await page.locator(".slide.open").boundingBox();
-  await page.keyboard.type("\n".repeat(30));
-  await page.keyboard.type("down here");
+  await type("\n".repeat(30));
+  await type("down here");
   const scrolled = await page.evaluate(() =>
     [...document.querySelectorAll("*")].some(
       ({ scrollTop, scrollLeft }) => scrollTop || scrollLeft,
@@ -449,12 +451,12 @@ test("the slide does not scroll when the caret goes past its edge", async () => 
 
 test("a change of the look while typing leaves what was typed alone", async () => {
   await startTyping(TITLE);
-  await page.keyboard.type("!");
+  await type("!");
   await page.evaluate(() =>
     leinwand.commit([{ t: "set", id: "s2b1", path: "content/align", value: "center" }]),
   );
-  await page.keyboard.type("?");
-  await page.keyboard.press("Escape");
+  await type("?");
+  await press("Escape");
   expect((await blockNow(TITLE))?.content).toMatchObject({
     align: "center",
     paras: plain("Three things this season!?"),
@@ -476,11 +478,45 @@ test("keys, the clipboard and presses in the text stay there", async () => {
     "a",
     ...["a", "c", "x", "v", "d"].map((k) => `${MOD}+${k}`),
   ])
-    await page.keyboard.press(key);
+    await press(key);
   const middle = await pointAt(TITLE, 0, 5);
   await page.mouse.dblclick(middle.x, middle.y);
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
   expect(await editing()).toBe(TITLE);
-  await page.keyboard.type("Four");
+  await type("Four");
   expect(await onScreen(TITLE)).toContain("Four things");
+});
+
+test("a pause while an input method composes keeps the composition going", async () => {
+  await startTyping(TITLE);
+  const start = await version();
+  const input = await page.context().newCDPSession(page);
+  await input.send("Input.imeSetComposition", { text: "にほ", selectionStart: 2, selectionEnd: 2 });
+  await landed(start);
+  await input.send("Input.imeSetComposition", {
+    text: "にほん",
+    selectionStart: 3,
+    selectionEnd: 3,
+  });
+  await input.send("Input.insertText", { text: "日本" });
+  await press("Escape");
+  expect(await parasOf(TITLE)).toEqual(plain("Three things this season日本"));
+});
+
+test("an undo button takes back what was typed just now, and typing goes on", async () => {
+  await page.evaluate(() => {
+    const button = document.createElement("button");
+    button.id = "take-back";
+    button.style.cssText = "position:fixed;left:0;top:0;z-index:9";
+    button.textContent = "Undo";
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => leinwand.undo());
+    document.body.append(button);
+  });
+  await startTyping(TITLE);
+  await type(" gone");
+  await page.click("#take-back");
+  await type("!");
+  await press("Escape");
+  expect(await parasOf(TITLE)).toEqual(plain("Three things this season!"));
 });

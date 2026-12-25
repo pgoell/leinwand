@@ -20,7 +20,12 @@
 }
 
 .text ol {
-  padding-left: 1.6em;
+  padding-left: 1.75em;
+}
+
+.text.inset :is(ul, ol) {
+  padding: 0;
+  list-style-position: inside;
 }
 
 .text strong {
@@ -34,8 +39,13 @@
   -webkit-user-select: text;
 }
 
+/** Mixed with the colour of the text, so that it shows on a box in the accent colour too. */
 .typing ::selection {
-  background: rgb(47 111 237 / 30%);
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, currentcolor 55%, var(--accent)) 35%,
+    transparent
+  );
 }
 
 /** A slide that can scroll would jump when the caret goes past its edge. */

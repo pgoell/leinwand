@@ -56,8 +56,12 @@ export function Text(props: { session: Session; id: string; content: TextContent
     color: props.content.color,
     "text-align": props.content.align,
   });
+  /** The marker of a line that does not start at the left goes with the line. */
+  const isInset = () => props.content.align !== "left";
   const still = () => {
-    const element = (<div class="text" style={style()} />) as HTMLDivElement;
+    const element = (
+      <div class="text" classList={{ inset: isInset() }} style={style()} />
+    ) as HTMLDivElement;
     const paras = createMemo(() => props.content.paras);
     createRenderEffect(() => element.replaceChildren(toElements(paras())));
     return element;
@@ -68,7 +72,7 @@ export function Text(props: { session: Session; id: string; content: TextContent
         session={props.session}
         id={props.id}
         content={props.content}
-        class="text"
+        inset={isInset()}
         style={style()}
       />
     </Show>

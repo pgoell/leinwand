@@ -46,7 +46,7 @@ export function Typing(props: {
   session: Session;
   id: string;
   content: TextContent;
-  class: string;
+  inset: boolean;
   style: JSX.CSSProperties;
 }) {
   const { session, id } = props;
@@ -166,5 +166,7 @@ export function Typing(props: {
     );
   });
 
-  return <div ref={element} class={`${props.class} typing`} style={props.style} />;
+  return (
+    <div ref={element} class="text typing" classList={{ inset: props.inset }} style={props.style} />
+  );
 }
