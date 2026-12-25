@@ -15,6 +15,8 @@ const FRAME_MS = 1000 / 60;
 const DROPPED_MS = FRAME_MS * 1.5;
 const MOVES = 360;
 const MOVE_EVERY_MS = 1000 / 120;
+/** Chromium spends one long frame 5 seconds after a zoom on 200 slides, whether or not anything moves. */
+const AFTER_ZOOM_MS = 6000;
 
 const data = await mkdtemp(`${tmpdir()}/leinwand-speed-`);
 const server = serve({ port: 0, data });
@@ -36,6 +38,7 @@ async function drag(page: Page) {
   await page.click('[data-slide="s2"]');
   await page.waitForSelector('[data-slide="s2"].open');
   await page.waitForFunction(() => !document.querySelector(".world.flying"));
+  await Bun.sleep(AFTER_ZOOM_MS);
   const rect = await page.locator('[data-block="s2b2"]').boundingBox();
   if (!rect) throw new Error("No block to drag");
   const from = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
