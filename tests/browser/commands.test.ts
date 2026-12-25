@@ -405,7 +405,7 @@ test("undo, redo and all slides follow what can be done", async () => {
   expect((await blocksOf(page)).length).toBe(11);
   await button(page, "All slides").click();
   expect(await openSlide(page)).toBeNull();
-  expect(await button(page, "All slides").count()).toBe(0);
+  expect(await button(page, "All slides").isDisabled()).toBe(true);
   for (const name of ["Add text", "Add rectangle", "Add ellipse", "Add picture"])
     expect(await button(page, name).isDisabled()).toBe(true);
   await page.close();

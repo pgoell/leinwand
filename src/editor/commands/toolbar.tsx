@@ -61,15 +61,14 @@ export function Toolbar(props: { session: Session; view: View }): JSX.Element {
       onPointerDown={keepFocus}
       onMouseDown={keepFocus}
     >
-      <Show when={!isClosed()}>
-        <Button
-          label="All slides"
-          shortcut="Esc"
-          icon="slides"
-          onPress={() => session.open(null)}
-        />
-        <span class="divider" />
-      </Show>
+      <Button
+        label="All slides"
+        shortcut="Esc"
+        icon="slides"
+        disabled={isClosed()}
+        onPress={() => session.open(null)}
+      />
+      <span class="divider" />
       <Button label="Add text" icon="text" disabled={isClosed()} onPress={() => addText(session)} />
       <Button
         label="Add rectangle"
