@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { shoot as shootDirectly } from "../../../src/server/camera.ts";
 import { app, freshDeck } from "../app.ts";
 
 const { open, agent, url } = app();
@@ -45,6 +46,21 @@ test("a picture asked for right after a change shows that change, every time", a
     const seen = await look(await shoot(deck, "s2", version), [[140, 840]]);
     expect(seen).toEqual({ size: [1920, 1080], colours: [colour.join()] });
   }
+});
+
+test("a picture waits until the page has the version asked for", async () => {
+  const [deck, other] = [freshDeck(), freshDeck()];
+  for (const id of [deck, other]) await fetch(url(`deck?deck=${id}`));
+  const origin = new URL(url()).origin;
+  await shootDirectly(origin, deck, "s2", 0);
+  const early = shootDirectly(origin, deck, "s2", 1);
+  const first = await Promise.race([
+    early.then(() => "too early"),
+    shootDirectly(origin, other, "s2", 0).then(() => "still waiting"),
+  ]);
+  expect(first).toBe("still waiting");
+  await agent(deck, "change", { base: 0, ops: paint("s2b2", "rgb(9,8,7)") });
+  expect((await look(new Response(await early), [[140, 840]])).colours).toEqual(["9,8,7"]);
 });
 
 test("pictures of two slides asked for at once each show their own, from edge to edge", async () => {
