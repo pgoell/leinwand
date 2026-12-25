@@ -1,0 +1,12 @@
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 8px 12px;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.text p {
+  margin: 0;
+}

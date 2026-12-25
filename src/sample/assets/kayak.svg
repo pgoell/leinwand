@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A kayak on the sea at sunset</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde7c7"/>
+      <stop offset="1" stop-color="#f6b89a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <circle cx="590" cy="210" r="70" fill="#fff3d6"/>
+  <path d="M0 330 Q200 300 400 330 T800 330 V600 H0Z" fill="#2c6e8f"/>
+  <path d="M0 400 Q200 370 400 400 T800 400 V600 H0Z" fill="#1f5673"/>
+  <path d="M230 372 Q400 420 570 372 Q400 396 230 372Z" fill="#e4572e"/>
+  <circle cx="400" cy="340" r="18" fill="#22313f"/>
+  <path d="M400 358 V386" stroke="#22313f" stroke-width="14" stroke-linecap="round"/>
+  <path d="M330 320 L470 392" stroke="#22313f" stroke-width="6" stroke-linecap="round"/>
+</svg>

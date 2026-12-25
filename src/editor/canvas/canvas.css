@@ -1,0 +1,78 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #e7e8ec;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1d2733;
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.world.flying {
+  will-change: transform;
+}
+
+.slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(20 30 50 / 6%),
+    0 8px 40px rgb(20 30 50 / 12%);
+}
+
+.slide-content {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  line-height: 1.25;
+}
+
+.slide:not(.open) {
+  cursor: zoom-in;
+}
+
+.slide:not(.open) .slide-content {
+  pointer-events: none;
+}
+
+.block {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+}
+
+.block.ellipse {
+  border-radius: 50%;
+}
+
+.block > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.chrome {
+  position: absolute;
+  user-select: none;
+}

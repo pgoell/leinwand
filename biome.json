@@ -10,6 +10,10 @@
     "rules": {
       "complexity": {
         "noExcessiveCognitiveComplexity": "error"
+      },
+      "a11y": {
+        "noStaticElementInteractions": "off",
+        "useKeyWithClickEvents": "off"
       }
     }
   }

@@ -1,3 +1,6 @@
+[env]
+PLAYWRIGHT_BROWSERS_PATH = "{{config_root}}/.browsers"
+
 [tools]
 bun       = "latest"
 # Runs scripts/check-comments.
@@ -12,6 +15,14 @@ run = [
   "lefthook install",
   "bun install",
 ]
+
+[tasks.dev]
+description = "Start the app with a made-up deck at http://localhost:4640/"
+run = "bun src/server/index.ts"
+
+[tasks.browser]
+description = "Download the Chromium that the browser tests drive, into .browsers"
+run = "bun --bun run playwright install chromium-headless-shell"
 
 # `--bun` runs the tools' node scripts on bun, so the project needs no node.
 [tasks.test]
