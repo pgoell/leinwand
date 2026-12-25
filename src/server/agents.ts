@@ -122,7 +122,7 @@ const ROUTES: Record<string, Route> = {
     decks.say(live, { back: [], all: entry ? [{ type: "entry", entry }] : [] });
     return Response.json({ version: entry?.version, refused });
   }),
-  "GET notes": asAgent(async (live, ask, who, decks, gone) => {
+  "POST notes": asAgent(async (live, ask, who, decks, gone) => {
     const note = await nextNote(live, who, Number(ask.wait ?? 25), gone);
     if (note) decks.say(live, notesOf(live));
     return Response.json({ note: note ? withBlocks(live, note) : null });
@@ -143,7 +143,7 @@ const ROUTES: Record<string, Route> = {
  * - `GET slide?deck=&slide=` one slide, with the deck's version
  * - `POST change` `{ deck, actor, name, base, ops, note? }` gives `{ version?, refused }`
  * - `GET png?deck=&slide=&version=` a picture of one slide
- * - `GET notes?deck=&actor=&name=&wait=` the next note of a person, or `{ note: null }` after `wait` seconds
+ * - `POST notes` `{ deck, actor, name, wait }` takes the next note of a person, or gives `{ note: null }` after `wait` seconds
  * - `POST answer` `{ deck, actor, name, note, text }` tells the person what was done
  */
 export async function answerAgent(request: Request, url: URL, decks: Decks) {

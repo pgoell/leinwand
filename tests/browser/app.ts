@@ -55,7 +55,7 @@ export function app() {
     /** What an agent does: one call to the server's `/agent/` routes for a deck. */
     async agent(deck: string, route: string, ask: Record<string, unknown> = {}) {
       const body = { deck, actor: "test-agent", name: "Test agent", ...ask };
-      const isRead = ["deck", "slide", "notes"].includes(route);
+      const isRead = ["deck", "slide"].includes(route);
       const query = new URLSearchParams(body as Record<string, string>);
       const response = await fetch(
         `http://localhost:${server.port}/agent/${route}${isRead ? `?${query}` : ""}`,

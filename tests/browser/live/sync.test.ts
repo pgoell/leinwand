@@ -127,3 +127,25 @@ test("a second window shows which block the first is typing in, and is told in p
   await page.close();
   await other.close();
 });
+
+test("another site cannot take a person's note", async () => {
+  const deck = freshDeck();
+  const page = await open({ deck });
+  const title = await centreOf(page, "s2b1");
+  await page.mouse.click(title.x, title.y);
+  await page.evaluate(() => leinwand.ask("Shorter"));
+  await saved(page);
+  const take = (headers: Record<string, string>, method = "POST") =>
+    fetch(url(method === "POST" ? "agent/notes" : `agent/notes?deck=${deck}&actor=x&wait=0`), {
+      method,
+      headers: { "content-type": "application/json", ...headers },
+      ...(method === "POST" && { body: JSON.stringify({ deck, actor: "x", wait: 0 }) }),
+    });
+  expect((await take({ origin: "https://example.com" })).status).toBe(403);
+  expect((await take({}, "GET")).status).toBe(404);
+  expect(await page.evaluate(() => leinwand.notes().map(({ state }) => state))).toEqual([
+    "waiting",
+  ]);
+  expect((await agent(deck, "notes", { wait: 0 })).note.text).toBe("Shorter");
+  await page.close();
+});

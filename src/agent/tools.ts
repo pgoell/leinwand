@@ -131,7 +131,7 @@ ${REFUSALS}`,
     isReadOnly: false,
     input: {},
     async run(server, _input, signal) {
-      const { note } = await server.json("GET notes", { wait: WAIT_S }, signal);
+      const { note } = await server.json("POST notes", { wait: WAIT_S }, signal);
       if (!note) return { text: "No note yet. Call wait_for_note again to go on waiting." };
       return { text: JSON.stringify(note) };
     },
