@@ -1,0 +1,48 @@
+[tools]
+bun       = "latest"
+# Runs scripts/check-comments.
+python    = "3.14"
+lefthook  = "latest"
+cocogitto = "latest"
+jq        = "latest"
+
+[tasks.install]
+description = "Install git hooks and dependencies"
+run = [
+  "lefthook install",
+  "bun install",
+]
+
+# `--bun` runs the tools' node scripts on bun, so the project needs no node.
+[tasks.test]
+description = "Run tests"
+run = "bun --bun run vitest run"
+
+[tasks.lint]
+description = "Lint, format-check and type-check"
+run = [
+  "bun --bun run biome check",
+  "bun --bun run tsc --noEmit",
+]
+
+[tasks.fmt]
+description = "Auto-format"
+run = "bun --bun run biome format --write"
+
+[tasks.check-commits]
+description = "Verify commits since origin/master are conventional"
+run = '''
+if git rev-parse -q --verify origin/master >/dev/null; then
+  cog check origin/master..HEAD
+else
+  cog check
+fi
+'''
+
+[tasks."repo:apply-settings"]
+description = "Apply GitHub repo + branch-protection settings from .github/*.json, turn on Dependabot security updates"
+run = "bash scripts/apply-github-settings.sh"
+
+[tasks."repo:check-settings"]
+description = "Diff live branch protection against .github/branch-protection.json, check security settings"
+run = "bash scripts/apply-github-settings.sh --check"

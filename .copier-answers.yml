@@ -1,0 +1,9 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: e0831d8
+_src_path: gh:pgoell/project-template
+approvers: pgoell
+context: personal
+default_branch: master
+description: Slides that a person and agents make together, by hand and live
+project_name: leinwand
+stack: typescript
