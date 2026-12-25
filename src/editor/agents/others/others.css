@@ -48,6 +48,11 @@
   animation: mark-fade linear forwards;
 }
 
+.mark.held {
+  animation: none;
+  outline-style: dashed;
+}
+
 .mark span {
   position: absolute;
   left: calc(-6 * var(--px));

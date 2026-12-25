@@ -29,7 +29,7 @@ export type Touch = { block: string; actor: string; at: number };
  * one that is never sent: what an undo will look like once the room has done it.
  */
 type Pending = { tx: Tx; after: Deck; entries: Entry[]; guess?: string };
-type Sent = Extract<ClientMessage, { type: "tx" | "undo" | "note" }>;
+type Sent = Extract<ClientMessage, { type: "tx" | "undo" | "note" | "forget" }>;
 /**
  * A step of undo: the transactions to take back. While the room still works on
  * the undo that made them, the step names that undo; its guess has the same id.
@@ -37,6 +37,8 @@ type Sent = Extract<ClientMessage, { type: "tx" | "undo" | "note" }>;
 type Step = { txs?: string[]; of?: string };
 
 const TOUCHES_KEPT = 40;
+
+const isWaiting = (note: NoteState, id: string) => note.id === id && note.state === "waiting";
 
 /**
  * A deck that is changed here and in a room at once. A change shows at once
@@ -106,8 +108,10 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
 
   /** A refusal in words for the person: who was first, if the room knows them by name. */
   function inWords({ why, by, message }: Refusal) {
-    const name = people().find(({ actor }) => actor === by)?.name;
-    return why === "stale" && name ? `${name} changed the same thing first.` : message;
+    const name = people().find(({ actor }) => actor === by)?.name ?? "Someone else";
+    if (why === "stale" && by) return `${name} changed the same thing first.`;
+    if (why === "locked" && by) return `${name} is typing in or moving it right now.`;
+    return message;
   }
 
   /** The notes the room knows, and after them those it has not heard of yet. */
@@ -197,6 +201,7 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     notes(message) {
       const mine = message.notes.filter(({ from }) => from === who.actor);
       settle((sent) => sent.type === "note" && mine.some(({ id }) => id === sent.note.id));
+      settle((sent) => sent.type === "forget" && !mine.some((note) => isWaiting(note, sent.note)));
       showNotes(mine);
     },
   };
@@ -301,6 +306,16 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
       if (blocks.join() === holds.join()) return;
       holds = blocks;
       if (isReady) link.send({ type: "hold", blocks });
+    },
+    /** Takes back a note that no agent has taken yet. */
+    forget(noteId: string) {
+      const isUnsent = outbox.some((sent) => sent.type === "note" && sent.note.id === noteId);
+      batch(() => {
+        if (isUnsent) settle((sent) => sent.type === "note" && sent.note.id === noteId);
+        else post({ type: "forget", note: noteId });
+        showNotes(notes().filter((note) => !isWaiting(note, noteId)));
+        setWaiting(outbox.length);
+      });
     },
     ask(note: Note) {
       asked.set(note.id, { txs: [] });

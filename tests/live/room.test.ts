@@ -108,3 +108,24 @@ test("a note waits for an agent, and its answer comes back to the one who wrote 
   room.answer("n1", bot, "Done");
   expect(room.notes()[0]).toMatchObject({ state: "answered", answer: "Done" });
 });
+
+test("a note that nobody has taken can be taken back, and one that an agent has cannot", () => {
+  const room = createRoom(sampleDeck());
+  hear(room, ann, { type: "hello", who: ann, version: 0 });
+  const note = (id: string) => ({ id, text: "Shorter", slide: "s2", blocks: [] });
+  hear(room, ann, { type: "note", note: note("n1") });
+  hear(room, ann, { type: "note", note: note("n2") });
+  expect(room.take(bot)?.id).toBe("n1");
+  hear(room, ann, { type: "forget", note: "n1" });
+  hear(room, ann, { type: "forget", note: "n2" });
+  expect(room.notes().map(({ id }) => id)).toEqual(["n1"]);
+  expect(room.take(bot)).toBeUndefined();
+});
+
+test("a refusal names the one who was first as people know them", () => {
+  const room = createRoom(sampleDeck());
+  room.hold({ actor: "cli-123", name: "Alice", kind: "agent" }, []);
+  room.submit(tx("cli-123", 0, "s2b1"));
+  const { refused } = room.submit(tx("bot", 0, "s2b1", "box", { ...box, x: 9 }));
+  expect(refused[0]?.message).toBe("Changed in version 1 by Alice");
+});

@@ -44,7 +44,10 @@ export function People(props: { session: Session }): JSX.Element {
   );
 }
 
-/** Where others work, drawn on the open slide in slide pixels: the blocks they changed just now, each with a name. */
+/**
+ * Where others work, drawn on the open slide in slide pixels: the blocks they
+ * changed just now, and the blocks they are typing in or moving, each with a name.
+ */
 export function AgentMarks(props: { session: Session; view: View }): JSX.Element {
   const { session, view } = props;
   const [faded, setFaded] = createSignal(0);
@@ -65,29 +68,56 @@ export function AgentMarks(props: { session: Session; view: View }): JSX.Element
   const nameOf = (actor: string) =>
     session.people().find((one) => one.actor === actor)?.name ?? "Someone";
 
+  const held = createMemo(() =>
+    session.people().flatMap((one) => one.holds.map((block) => ({ block, ...one }))),
+  );
+
   return (
-    <For each={fresh()}>
-      {(touch) => (
-        <Show when={boxOf(touch.block)}>
-          {(box) => (
-            <div
-              class="mark"
-              data-mark={touch.block}
-              style={{
-                "--mark": colorOf(touch.actor),
-                "--px": `${1 / view.scale()}px`,
-                transform: `translate(${box().x}px, ${box().y}px)`,
-                width: `${box().w}px`,
-                height: `${box().h}px`,
-                "animation-duration": `${MARK_MS}ms`,
-                "animation-delay": `${touch.at - Date.now()}ms`,
-              }}
-            >
-              <span>{nameOf(touch.actor)}</span>
-            </div>
-          )}
-        </Show>
-      )}
-    </For>
+    <>
+      <For each={held()}>
+        {(hold) => (
+          <Show when={boxOf(hold.block)}>
+            {(box) => (
+              <div
+                class="mark held"
+                data-held={hold.block}
+                style={{
+                  "--mark": colorOf(hold.actor),
+                  "--px": `${1 / view.scale()}px`,
+                  transform: `translate(${box().x}px, ${box().y}px)`,
+                  width: `${box().w}px`,
+                  height: `${box().h}px`,
+                }}
+              >
+                <span>{hold.name}</span>
+              </div>
+            )}
+          </Show>
+        )}
+      </For>
+      <For each={fresh()}>
+        {(touch) => (
+          <Show when={boxOf(touch.block)}>
+            {(box) => (
+              <div
+                class="mark"
+                data-mark={touch.block}
+                style={{
+                  "--mark": colorOf(touch.actor),
+                  "--px": `${1 / view.scale()}px`,
+                  transform: `translate(${box().x}px, ${box().y}px)`,
+                  width: `${box().w}px`,
+                  height: `${box().h}px`,
+                  "animation-duration": `${MARK_MS}ms`,
+                  "animation-delay": `${touch.at - Date.now()}ms`,
+                }}
+              >
+                <span>{nameOf(touch.actor)}</span>
+              </div>
+            )}
+          </Show>
+        )}
+      </For>
+    </>
   );
 }

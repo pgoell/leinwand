@@ -90,7 +90,11 @@ export function Notes(props: { session: Session; view: View }): JSX.Element {
                   <Card
                     session={session}
                     note={note()}
-                    onClose={() => setClosed((all) => [...all, nameOf(note())])}
+                    onClose={() => {
+                      const { id, state } = note();
+                      setClosed((all) => [...all, nameOf(note())]);
+                      if (state === "waiting") session.forget(id);
+                    }}
                   />
                 )}
               </Show>

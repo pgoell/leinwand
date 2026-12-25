@@ -150,6 +150,20 @@ test("the field and the bar at the selection never lie on each other", async () 
   await page.close();
 });
 
+test("closing a note that no agent has taken takes it back", async () => {
+  const deck = freshDeck();
+  const page = await open({ deck });
+  await pick(page, ["s2b1"]);
+  await page.keyboard.press(`${MOD}+Enter`);
+  await page.keyboard.type("Not this after all");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Close this note" }).click();
+  await page.waitForFunction(() => leinwand.waiting() === 0);
+  expect(await page.evaluate(() => leinwand.notes())).toEqual([]);
+  expect(await agent(deck, "notes", { wait: 0 })).toEqual({ note: null });
+  await page.close();
+});
+
 test("a mark catches no press, and is gone after a few seconds", async () => {
   const deck = freshDeck();
   const page = await open({ deck });

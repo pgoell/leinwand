@@ -20,13 +20,17 @@ export type NoteState = Note & {
   answer?: string;
 };
 
-/** `undo` takes back the transactions `txs`, or those that the earlier undo `of` made. */
+/**
+ * `undo` takes back the transactions `txs`, or those that the earlier undo `of` made.
+ * `forget` takes a note back that no agent has taken yet.
+ */
 export type ClientMessage =
   | { type: "hello"; who: Who; version: number }
   | { type: "tx"; tx: Tx }
   | { type: "undo"; id: string; txs?: string[]; of?: string }
   | { type: "hold"; blocks: string[] }
-  | { type: "note"; note: Note };
+  | { type: "note"; note: Note }
+  | { type: "forget"; note: string };
 
 /**
  * `welcome` brings the entries after the version the client said it has, or

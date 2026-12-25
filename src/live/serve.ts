@@ -38,6 +38,7 @@ export function hear(
     room.hold(who, message.blocks);
     return { back: [], all: [people()] };
   }
-  room.ask(who.actor, message.note);
+  if (message.type === "forget") room.forget(who.actor, message.note);
+  else room.ask(who.actor, message.note);
   return { back: [], all: [{ type: "notes", notes: room.notes() }] };
 }

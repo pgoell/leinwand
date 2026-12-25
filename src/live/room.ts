@@ -38,6 +38,13 @@ export function createRoom(start: Deck) {
     });
   }
 
+  /** A refusal that names the one who was first as people know them, not by the id of their connection. */
+  function byName(refusal: Refusal): Refusal {
+    const name = people.get(refusal.by ?? "")?.name;
+    if (!name || !refusal.by) return refusal;
+    return { ...refusal, message: refusal.message.replace(refusal.by, name) };
+  }
+
   function land(tx: Tx): Outcome {
     const held = heldBy(tx);
     if (held.length > 0) return { refused: held };
@@ -47,7 +54,7 @@ export function createRoom(start: Deck) {
         deck = result.deck;
         log.push(result.entry);
       }
-      return { entry: result.entry, refused: result.refused };
+      return { entry: result.entry, refused: result.refused.map(byName) };
     } catch (error) {
       const message = `${(error as Error).message}. Read the deck again and build on its version.`;
       return { refused: tx.ops.map((op) => ({ op, why: "stale", message })) };
@@ -113,6 +120,11 @@ export function createRoom(start: Deck) {
     notes: () => notes,
     ask(from: string, note: Note) {
       if (!notes.some(({ id }) => id === note.id)) notes.push({ ...note, from, state: "waiting" });
+    },
+    /** Takes back a note that no agent has yet. */
+    forget(from: string, noteId: string) {
+      const at = notes.findIndex((note) => note.id === noteId && note.from === from);
+      if (notes[at]?.state === "waiting") notes.splice(at, 1);
     },
     /** Gives the oldest note that nobody has to an agent. */
     take(by: Who) {

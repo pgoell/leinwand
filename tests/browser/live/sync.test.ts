@@ -105,3 +105,25 @@ test("the socket refuses another site", async () => {
   expect(await closed("https://example.com")).toBe("refused");
   expect(await closed()).toBe("open");
 });
+
+test("a second window shows which block the first is typing in, and is told in plain words when its change to it is refused", async () => {
+  const deck = freshDeck();
+  const page = await open({ deck });
+  const other = await open({ deck });
+  const title = await centreOf(page, "s2b1");
+  await page.mouse.dblclick(title.x, title.y);
+  await other.waitForSelector('[data-held="s2b1"]');
+  expect(await other.locator('[data-held="s2b1"]').innerText()).toBe("A person");
+
+  await drag(other, "s2b1", { x: 60, y: 30 });
+  await other.waitForFunction(() => leinwand.notices().length > 0);
+  expect(await other.evaluate(() => leinwand.notices().map(({ text }) => text))).toEqual([
+    "A change did not land. A person is typing in or moving it right now.",
+  ]);
+  expect((await boxOf(other, "s2b1")).x).toBe(120);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(() => other.locator("[data-held]").count()).toBe(0);
+  await page.close();
+  await other.close();
+});
