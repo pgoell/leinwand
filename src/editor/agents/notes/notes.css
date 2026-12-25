@@ -1,0 +1,126 @@
+.note-field {
+  left: 0;
+  top: 0;
+  z-index: 19;
+  box-sizing: border-box;
+}
+
+.note-field textarea {
+  flex: 1;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 20px;
+}
+
+.panel .note-undo,
+.note-field.panel button {
+  align-self: flex-end;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.notes {
+  right: 16px;
+  bottom: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+}
+
+.notes .panel {
+  flex: none;
+  pointer-events: auto;
+}
+
+.notes ul {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes .note {
+  flex: 0 1 280px;
+  gap: 0;
+  box-sizing: border-box;
+  width: 280px;
+  min-width: 0;
+  padding: 2px;
+}
+
+.note .note-text {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.note strong {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #56616e;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note-line i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 6px 1px 1px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.note.whole strong,
+.note.whole .note-line {
+  display: block;
+  overflow: visible;
+  white-space: pre-wrap;
+}
+
+.note.whole .note-text {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.panel .note-close {
+  align-self: flex-start;
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  color: #56616e;
+}
+
+.note .note-undo {
+  align-self: center;
+  height: 28px;
+}
