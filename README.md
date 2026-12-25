@@ -2,7 +2,7 @@
 
 Slides that a person and agents make together, by hand and live.
 
-[The plan](docs/plan.md) says what it will be and in what order it gets built. Today it is an editor for one person: a made-up deck of three slides that you change by hand.
+[The plan](docs/plan.md) says what it will be and in what order it gets built. Today it is an editor that a person uses by hand, and that an agent of their own (Claude Code, Codex, Antigravity) changes at the same time through MCP or a command line.
 
 ## Try it
 
@@ -17,7 +17,7 @@ The server listens on `127.0.0.1` only. From another machine, forward the port o
 ssh -L 4640:localhost:4640 <host>
 ```
 
-`LEINWAND_PORT` picks another port. A reload starts again from the made-up deck: nothing is saved yet.
+`LEINWAND_PORT` picks another port. The deck is kept: the server holds it, sends every change to every window that has it open, and writes it to `.data/decks/` when it changes. `/?deck=NAME` opens another deck, and one that is new starts as the made-up deck of three slides. While the server cannot be reached, editing goes on, and what waited is sent when it is back.
 
 | Do | How |
 |---|---|
@@ -34,6 +34,7 @@ ssh -L 4640:localhost:4640 <host>
 | Copy, cut, paste, duplicate, delete | Ctrl+C, X, V, D, Delete |
 | In front, behind | Ctrl+] and Ctrl+[, with Shift all the way |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
+| Tell an agent what to change | select something, Ctrl+Enter or "Ask an agent", write, Enter; Ctrl+Z takes back all it did |
 
 ## Connect an agent
 
@@ -112,6 +113,7 @@ mise run browser  # the Chromium that the browser tests drive, into .browsers
 mise run test
 mise run lint     # biome + tsc
 mise run speed    # opening and dragging with 200 slides
+mise run speed:agent  # from an agent's call to the change on screen
 ```
 
 The Claude Code hook in `.claude/settings.json` needs `jq` on `PATH` or in mise's global config (`mise use -g jq`): it reads no project's mise config, so the `jq` above does not serve it.

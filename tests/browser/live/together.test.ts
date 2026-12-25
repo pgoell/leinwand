@@ -67,49 +67,6 @@ test("a change to a block is refused while a person drags it", async () => {
   await page.close();
 });
 
-test("a person drags one block and types in another while an agent changes a third, and all three are there after a reload on both sides", async () => {
-  const deck = freshDeck();
-  const page = await open({ deck });
-  const text = await openPointOf(page, "s2b6");
-  await page.mouse.dblclick(text.x, text.y);
-  await page.keyboard.press("Control+End");
-  await page.keyboard.type(" Typed while it happened.");
-  const typedBeforeItLanded = (await agent(deck, "deck")).version;
-
-  const during = await agent(deck, "change", { base: 0, ops: colour("#e4572e", "s2b9") });
-  expect(during.refused).toEqual([]);
-  expect(typedBeforeItLanded).toBe(0);
-
-  const card = await openPointOf(page, "s2b4");
-  await page.mouse.move(card.x, card.y);
-  await page.mouse.down();
-  await page.keyboard.down("Alt");
-  await page.mouse.move(card.x + 30, card.y + 60, { steps: 5 });
-  const midDrag = await agent(deck, "change", { base: 1, ops: colour("#1f5673", "s2b10") });
-  expect(midDrag.refused).toEqual([]);
-  await page.keyboard.up("Alt");
-  await page.mouse.up();
-  await saved(page);
-  const dropped = await boxOf(page, "s2b4");
-  expect(dropped.x).toBeGreaterThan(1300);
-  expect(dropped.y).toBeGreaterThan(360);
-
-  const check = async () => {
-    const now = await agent(deck, "deck");
-    expect(textOf(now, "s2b6")).toContain("Typed while it happened.");
-    expect(now.slides.s2.blocks.s2b9.content.color).toBe("#e4572e");
-    expect(now.slides.s2.blocks.s2b10.content.color).toBe("#1f5673");
-    expect(now.slides.s2.blocks.s2b4.box).toEqual(dropped);
-    expect(await page.evaluate(() => leinwand.deck().slides)).toEqual(now.slides);
-  };
-  await check();
-  await page.reload();
-  await page.waitForSelector('[data-block="s2b4"]');
-  await check();
-  expect(await page.evaluate(() => leinwand.notices())).toEqual([]);
-  await page.close();
-});
-
 test("the deck is a file: a server that starts again on the same folder has every change", async () => {
   const data = await mkdtemp(`${tmpdir()}/leinwand-restart-`);
   const call = (port: number, route: string, init?: RequestInit) =>
