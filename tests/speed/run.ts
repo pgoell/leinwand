@@ -81,7 +81,8 @@ async function drag(page: Page) {
 const { page, ms, blocks } = await opened();
 const { gaps, workPerFrame } = await drag(page);
 const sorted = [...gaps].sort((a, b) => a - b);
-const dropped = gaps.filter((gap) => gap > DROPPED_MS).length;
+const late = gaps.flatMap((gap, index) => (gap > DROPPED_MS ? [index] : []));
+const dropped = late.length;
 const at = (share: number) =>
   sorted[Math.min(Math.floor(sorted.length * share), sorted.length - 1)] ?? 0;
 
@@ -91,7 +92,7 @@ console.log(
 );
 console.log(
   `drag: ${gaps.length} frames, median ${at(0.5).toFixed(1)} ms, 99th percentile ${at(0.99).toFixed(1)} ms, ` +
-    `longest ${at(1).toFixed(1)} ms, dropped at 60 per second: ${dropped}`,
+    `longest ${at(1).toFixed(1)} ms, dropped at 60 per second: ${dropped}${dropped ? ` (frame ${late.join(", ")})` : ""}`,
 );
 console.log(
   `drag: ${workPerFrame.toFixed(2)} ms of script, style and layout per frame ` +

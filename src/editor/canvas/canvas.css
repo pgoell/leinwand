@@ -43,6 +43,7 @@ body {
   inset: 0;
   overflow: hidden;
   contain: strict;
+  content-visibility: auto;
   line-height: 1.25;
 }
 

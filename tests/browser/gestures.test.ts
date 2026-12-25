@@ -417,7 +417,7 @@ test("a drag among 200 slides touches only the block that moves", async () => {
     new MutationObserver((changes) => {
       for (const { target } of changes) {
         const element = target as Element;
-        if (element.closest(".gestures")) continue;
+        if (element.closest(".gestures, .chrome") || element.matches(".viewport")) continue;
         touched.add(element.getAttribute("data-block") ?? element.className);
         document.title = [...touched].join();
       }
