@@ -1,6 +1,6 @@
 /**
  * Drives a running leinwand the way a person does and says what it saw: select,
- * move, type, undo. Screenshots go to `.verify/`. Exits with 1 if a flow fails.
+ * move, type, undo, on a deck of its own. Screenshots go to `.verify/`. Exits with 1 if a flow fails.
  *
  * Usage: bun tests/verify/drive.ts http://localhost:4649/
  */
@@ -52,7 +52,7 @@ async function flow(name: string, run: (page: Page) => Promise<string | true>) {
   );
 }
 
-await page.goto(url);
+await page.goto(`${url}?deck=verify-${Date.now()}`);
 await page.waitForSelector(".slide");
 
 await flow("open a slide", async () => {
