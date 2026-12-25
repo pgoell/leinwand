@@ -102,6 +102,14 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     return why === "stale" && name ? `${name} changed the same thing first.` : message;
   }
 
+  /** The notes the room knows, and after them those it has not heard of yet. */
+  function showNotes(known: NoteState[]) {
+    const unsent = outbox.flatMap((sent): NoteState[] =>
+      sent.type === "note" ? [{ ...sent.note, from: who.actor, state: "waiting" }] : [],
+    );
+    setNotes([...known, ...unsent.filter(({ id }) => !known.some((note) => note.id === id))]);
+  }
+
   function notice(refused: Refusal[]) {
     const texts = [...new Set(refused.map(inWords))];
     if (texts.length === 0) return;
@@ -115,9 +123,14 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     const touches = tx.ops.map((op) => ({ block: op.id, actor: tx.actor ?? "", at }));
     setTouched((all) => [...all, ...touches].slice(-TOUCHES_KEPT));
     const step = typeof tx.note === "string" ? asked.get(tx.note) : undefined;
-    if (!step?.txs) return;
-    if (step.txs.length === 0) setDone((steps) => [...steps, step]);
-    step.txs.push(tx.id);
+    if (!step?.txs || typeof tx.note !== "string") return;
+    if (done().includes(step)) {
+      step.txs.push(tx.id);
+    } else {
+      const fresh: Step = { txs: [tx.id] };
+      asked.set(tx.note, fresh);
+      setDone((steps) => [...steps, fresh]);
+    }
     setUndone([]);
   }
 
@@ -178,7 +191,7 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     notes(message) {
       const mine = message.notes.filter(({ from }) => from === who.actor);
       settle((sent) => sent.type === "note" && mine.some(({ id }) => id === sent.note.id));
-      setNotes(mine);
+      showNotes(mine);
     },
   };
 
@@ -285,8 +298,17 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     },
     ask(note: Note) {
       asked.set(note.id, { txs: [] });
-      post({ type: "note", note });
-      setWaiting(outbox.length);
+      batch(() => {
+        post({ type: "note", note });
+        showNotes(notes());
+        setWaiting(outbox.length);
+      });
+    },
+
+    /** Whether the last step of undo is what an agent did for this note. */
+    isLastStep(noteId: string) {
+      const last = done().at(-1);
+      return last !== undefined && last === asked.get(noteId);
     },
 
     isOnline,

@@ -75,6 +75,41 @@ test("undo and redo keep showing the right deck however the room's answers fall 
   }
 });
 
+test("all an agent did for a note is one step of undo, and what it does after that undo is a step again", () => {
+  const { room, way, session } = slowSession();
+  const before = session.deck().slides;
+  session.open("s2");
+  session.select(["s2b1"]);
+  session.ask("Move these");
+  way.drain();
+  const note = room.take({ actor: "bot", name: "Bot", kind: "agent" })?.id ?? "";
+  const change = (id: string, version: number) => {
+    const { entry } = room.submit({
+      id: `bot-${id}`,
+      actor: "bot",
+      base: version,
+      ops: [move(id)],
+      onStale: "refuse",
+      note,
+    });
+    if (entry) way.tell({ type: "entry", entry });
+    way.drain();
+  };
+  change("s2b1", 0);
+  change("s2b2", 1);
+  expect(session.undoesNote(note)).toBe(true);
+  session.undo();
+  way.drain();
+  expect(session.deck().slides).toEqual(before);
+  expect(session.canUndo()).toBe(false);
+
+  change("s2b3", room.deck().version);
+  expect(session.canUndo()).toBe(true);
+  session.undo();
+  way.drain();
+  expect(session.deck().slides).toEqual(before);
+});
+
 /** A source of numbers from 0 to 1 that gives the same ones for the same seed. */
 function dice(seed: number) {
   let state = seed;

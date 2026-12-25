@@ -54,6 +54,10 @@ export function slowLink(room: Room) {
       while (step());
     },
     waiting: () => sent.length,
+    /** Lets the client hear what the room says to everyone after another writer's change. */
+    tell(...messages: ServerMessage[]) {
+      answers.push(...JSON.parse(JSON.stringify(messages)));
+    },
     cut() {
       isOpen = false;
       sent.length = 0;
