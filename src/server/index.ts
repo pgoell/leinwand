@@ -122,6 +122,8 @@ export function serve(options: { port: number; data: string }) {
 
   return {
     port: Number(server.port),
+    /** Done when the editor is built, so that the first page does not wait for it. */
+    ready: bundle().then(() => {}),
     /** Writes what is not written yet and stops. */
     async stop() {
       await decks.flush();
@@ -136,6 +138,7 @@ if (import.meta.main) {
     port: Number(process.env.LEINWAND_PORT ?? 4640),
     data: process.env.LEINWAND_DATA ?? `${ROOT}/.data`,
   });
+  await server.ready;
   console.log(`leinwand is up at http://localhost:${server.port}/`);
   for (const signal of ["SIGINT", "SIGTERM"] as const)
     process.on(signal, () => server.stop().then(() => process.exit(0)));

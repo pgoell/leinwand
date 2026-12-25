@@ -18,6 +18,7 @@ const MOVE_EVERY_MS = 1000 / 120;
 
 const data = await mkdtemp(`${tmpdir()}/leinwand-speed-`);
 const server = serve({ port: 0, data });
+await server.ready;
 const browser = await chromium.launch();
 const url = `http://localhost:${server.port}/?slides=${SLIDES}&blocks=${BLOCKS_PER_SLIDE}`;
 
