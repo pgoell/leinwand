@@ -76,3 +76,59 @@ body {
   position: absolute;
   user-select: none;
 }
+
+:root {
+  --accent: #2f6fed;
+  --accent-soft: #e3ebff;
+  --ink: #1d2733;
+  --line: #d9dce3;
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgb(20 30 50 / 8%),
+    0 6px 24px rgb(20 30 50 / 16%);
+  font-size: 13px;
+}
+
+.panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.panel button:hover:not(:disabled) {
+  background: #f0f1f4;
+}
+
+.panel button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.panel button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.panel .divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line);
+}
