@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import type { Content, Session, ShapeContent, TextContent } from "../../src/session/index.ts";
-import { app } from "./app.ts";
+import { app, MOD, pick } from "./app.ts";
 
 declare global {
   interface Window {
@@ -11,10 +11,9 @@ declare global {
 
 const { open } = app();
 
-const selectBlocks = (page: Page, ids: string[]) =>
-  page.evaluate((blockIds) => window.leinwand.select(blockIds), ids);
+const selectBlocks = pick;
 
-const undo = (page: Page) => page.evaluate(() => window.leinwand.undo());
+const undo = (page: Page) => page.keyboard.press(`${MOD}+z`);
 
 async function contentOf<T extends Content>(
   page: Page,

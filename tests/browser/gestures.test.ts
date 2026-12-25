@@ -1,13 +1,13 @@
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import type { Session } from "../../src/session/index.ts";
-import { app, type Box, boxOf, centreOf, scaleOf, selected } from "./app.ts";
+import { app, type Box, boxOf, centreOf, MOD, scaleOf, selected } from "./app.ts";
 
 declare const window: Window & { leinwand: Session };
 
 const { open } = app();
 
-const undo = (page: Page) => page.evaluate(() => window.leinwand.undo());
+const undo = (page: Page) => page.keyboard.press(`${MOD}+z`);
 const version = (page: Page) => page.evaluate(() => window.leinwand.deck().version);
 const inDeck = (page: Page, id: string) =>
   page.evaluate((block) => {
@@ -360,9 +360,13 @@ test("a double-click opens a text where it was clicked, and its pointer is left 
   expect(await selected(page)).toEqual(["s2b1"]);
   expect(await page.locator(".outline.editing").count()).toBe(1);
   await page.evaluate(() => {
-    window.addEventListener("pointerdown", (event) => {
-      document.title = String(event.defaultPrevented);
-    });
+    window.addEventListener(
+      "pointerup",
+      (event) => {
+        document.title = String(event.defaultPrevented);
+      },
+      true,
+    );
   });
   await pull(page, { x, y }, { x: 80, y: 20 });
   await page.mouse.up();

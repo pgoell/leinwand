@@ -79,3 +79,34 @@ export const selected = (page: Page) =>
     .evaluateAll((elements) => elements.map((element) => element.getAttribute("data-selected")));
 
 export const MOD = process.platform === "darwin" ? "Meta" : "Control";
+
+/** A point on the screen where a block is the topmost thing, so that a click there hits it. */
+export async function openPointOf(page: Page, id: string) {
+  const point = await page.locator(`[data-block="${id}"]`).evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    for (const fy of [0.5, 0.15, 0.85, 0.05, 0.95]) {
+      for (const fx of [0.5, 0.15, 0.85, 0.05, 0.95]) {
+        const x = rect.left + rect.width * fx;
+        const y = rect.top + rect.height * fy;
+        if (document.elementFromPoint(x, y)?.closest("[data-block]") === element) return { x, y };
+      }
+    }
+    return null;
+  });
+  if (!point) throw new Error(`Block ${id} is covered`);
+  return point;
+}
+
+/** Selects blocks as a person does: a click on the first, Shift and a click on each further one. */
+export async function pick(page: Page, ids: string[]) {
+  if (ids.length === 0) {
+    await page.keyboard.press("Escape");
+    return;
+  }
+  for (const [index, id] of ids.entries()) {
+    const { x, y } = await openPointOf(page, id);
+    if (index > 0) await page.keyboard.down("Shift");
+    await page.mouse.click(x, y);
+    if (index > 0) await page.keyboard.up("Shift");
+  }
+}

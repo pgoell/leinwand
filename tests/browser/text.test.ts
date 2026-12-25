@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import type { Caret, Content, Para, Session } from "../../src/session/index.ts";
-import { app, boxOf, MOD } from "./app.ts";
+import { app, boxOf, MOD, openPointOf, pick } from "./app.ts";
 
 declare const leinwand: Session;
 
@@ -15,11 +15,20 @@ afterEach(() => page.close());
 const TITLE = "s2b1";
 const BODY = "s2b6";
 
-const startTyping = (id: string, caret: Caret = "end") =>
-  page.evaluate(([block, where]) => leinwand.edit(block, where), [id, caret] as [string, Caret]);
+/** Opens a text as a person does: a double-click where the caret should go, Enter for all of it. */
+async function startTyping(id: string, caret: Caret = "end") {
+  if (caret === "all") {
+    await pick(page, [id]);
+    await page.keyboard.press("Enter");
+    return;
+  }
+  const { x, y } = caret === "end" ? await openPointOf(page, id) : caret;
+  await page.mouse.dblclick(x, y);
+  if (caret === "end") await page.keyboard.press(`${MOD}+End`);
+}
 const type = (text: string) => page.keyboard.type(text);
 const press = (key: string) => page.keyboard.press(key);
-const undo = () => page.evaluate(() => leinwand.undo());
+const undo = () => page.keyboard.press(`${MOD}+z`);
 
 const blockNow = (id: string) =>
   page.evaluate((block) => leinwand.deck().slides.s2?.blocks[block], id);
@@ -74,15 +83,18 @@ const pointAt = (id: string, line: number, offset: number) =>
       return { x: rect.left, y: rect.top + rect.height / 2 };
     }, offset);
 
+/** The screen without what the editor draws around a selection. */
+const slideOnly = () => page.screenshot({ style: ".gestures, .chrome { visibility: hidden }" });
+
 for (const align of ["left", "center", "right"] as const) {
   test(`nothing moves when typing starts and ends, aligned ${align}`, async () => {
     await setContent(BODY, { paras: VARIED, align });
-    const before = await page.screenshot();
+    const before = await slideOnly();
     await startTyping(BODY);
-    expect((await page.screenshot()).equals(before)).toBe(true);
+    expect((await slideOnly()).equals(before)).toBe(true);
     await press("Escape");
     expect(await editing()).toBe(null);
-    expect((await page.screenshot()).equals(before)).toBe(true);
+    expect((await slideOnly()).equals(before)).toBe(true);
   });
 }
 
@@ -90,9 +102,9 @@ test("what is typed looks the same once the typing has ended", async () => {
   await startTyping(BODY);
   await type(" fi ffl  \n- x");
   await press("Shift+Enter");
-  const before = await page.screenshot();
+  const before = await slideOnly();
   await press("Escape");
-  expect((await page.screenshot()).equals(before)).toBe(true);
+  expect((await slideOnly()).equals(before)).toBe(true);
 });
 
 test("a stretch of typing lands after a pause, as one step of undo", async () => {
@@ -180,31 +192,16 @@ test("an emptied text goes away also when something else is selected", async () 
 });
 
 test("the key that starts the typing lands in the text, also in a new block", async () => {
-  await page.evaluate(() => {
-    const start = (event: KeyboardEvent) => {
-      if (leinwand.editing() || event.key.length > 1) return;
-      const content = {
-        type: "text",
-        paras: [{ runs: [] }],
-        size: 40,
-        color: "#000",
-        align: "left",
-      };
-      const box = { x: 100, y: 900, w: 600, h: 70 };
-      const node = { order: "b", box, content };
-      if (event.key === "n")
-        leinwand.commit([{ t: "add", parent: "s2", in: "blocks", id: "fresh", node }]);
-      leinwand.edit(event.key === "n" ? "fresh" : "s2b1", "end");
-    };
-    window.addEventListener("keydown", start);
-  });
+  await pick(page, [TITLE]);
   await type("xyz");
   expect(await onScreen(TITLE)).toBe("Three things this seasonxyz");
   await press("Escape");
+  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  const fresh = (await editing()) ?? "";
   await type("new");
-  expect(await onScreen("fresh")).toBe("new");
+  expect(await onScreen(fresh)).toBe("new");
   await press("Escape");
-  expect(await parasOf("fresh")).toEqual(plain("new"));
+  expect(await parasOf(fresh)).toEqual(plain("new"));
 });
 
 test("the caret opens where the person pointed, or around everything", async () => {
@@ -217,6 +214,7 @@ test("the caret opens where the person pointed, or around everything", async () 
     await type("|");
     expect((await onScreen(BODY)).indexOf("|")).toBe(offset);
     await press("Backspace");
+    await press("Escape");
   }
   await startTyping(BODY, "all");
   await type("Gone");
@@ -230,7 +228,7 @@ test("the caret opens at the point also when something lies over the slide", asy
     cover.style.cssText = "position:fixed;inset:0;z-index:9";
     document.body.append(cover);
   });
-  await startTyping(BODY, point);
+  await page.evaluate((caret) => leinwand.edit("s2b6", caret), point);
   await type("|");
   expect((await onScreen(BODY)).indexOf("|")).toBe(12);
 });
@@ -464,13 +462,13 @@ test("a change of the look while typing leaves what was typed alone", async () =
 });
 
 test("keys, the clipboard and presses in the text stay there", async () => {
+  await startTyping(TITLE);
   await page.evaluate(() => {
     const seen: string[] = [];
     Object.assign(window, { seen });
     for (const name of ["keydown", "keyup", "copy", "cut", "paste", "pointerdown", "dblclick"])
       window.addEventListener(name, (event) => seen.push(event.type));
   });
-  await startTyping(TITLE);
   for (const key of [
     "Delete",
     "ArrowLeft",

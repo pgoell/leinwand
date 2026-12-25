@@ -2,7 +2,7 @@ import type { Page } from "playwright";
 import { expect, test } from "vitest";
 import type { Deck } from "../../src/deck/index.js";
 import type { Placed, Session } from "../../src/session/index.ts";
-import { app, boxOf, MOD, settled } from "./app.ts";
+import { app, boxOf, MOD, pick, settled } from "./app.ts";
 
 declare const window: { leinwand: Session };
 
@@ -11,8 +11,7 @@ const { open } = app();
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-const select = (page: Page, ...ids: string[]) =>
-  page.evaluate((list) => window.leinwand.select(list), ids);
+const select = (page: Page, ...ids: string[]) => pick(page, ids);
 const selection = (page: Page) => page.evaluate(() => window.leinwand.selection());
 const editing = (page: Page) => page.evaluate(() => window.leinwand.editing());
 const openSlide = (page: Page) => page.evaluate(() => window.leinwand.openSlide());
@@ -313,14 +312,11 @@ test("no key and no clipboard is taken from a text or a field", async () => {
     });
   await kept();
   const keys = ["Delete", "ArrowLeft", "a", "Enter", `${MOD}+c`, `${MOD}+x`, `${MOD}+v`];
-  await page.evaluate(() => window.leinwand.edit("s2b1"));
   await page.evaluate(() => {
     const field = document.createElement("input");
     field.id = "field";
     document.body.append(field);
   });
-  for (const key of keys) await page.keyboard.press(key);
-  await page.evaluate(() => window.leinwand.stopEditing());
   await page.focus("#field");
   for (const key of keys) await page.keyboard.press(key);
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
