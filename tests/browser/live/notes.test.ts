@@ -133,12 +133,14 @@ test("the field and the bar at the selection never lie on each other", async () 
       await page.setViewportSize({ width: 1200, height });
       await pick(page, [id]);
       await page.keyboard.press(`${MOD}+Enter`);
-      const bar = await page.locator(".bar").boundingBox();
-      const note = await page.locator(".note-field").boundingBox();
-      if (!bar || !note) throw new Error("The bar and the field should both show");
-      const isApart = note.y >= bar.y + bar.height || note.y + note.height <= bar.y;
-      expect(isApart, `${id} at ${height}`).toBe(true);
-      expect(note.y + note.height).toBeLessThanOrEqual(height);
+      const placed = async () => {
+        const bar = await page.locator(".bar").boundingBox();
+        const note = await page.locator(".note-field").boundingBox();
+        if (!bar || !note) return "one of them is not shown";
+        const isApart = note.y >= bar.y + bar.height || note.y + note.height <= bar.y;
+        return isApart && note.y + note.height <= height ? "apart" : "on each other";
+      };
+      await expect.poll(placed, { message: `${id} at ${height}` }).toBe("apart");
       await page.keyboard.press("Escape");
     }
   }

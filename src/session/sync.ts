@@ -87,6 +87,14 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     });
   }
 
+  /** Takes pending changes away. What is shown stays the very same deck if none was among them. */
+  function drop(isIt: (each: Pending) => boolean) {
+    const left = pending.filter((each) => !isIt(each));
+    if (left.length === pending.length) return;
+    pending = left;
+    rebuild();
+  }
+
   function post(message: Sent) {
     outbox.push(message);
     if (isReady) link.send(message);
@@ -168,8 +176,7 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     entry: (message) => landed(message.entry),
     refused(message) {
       settle((sent) => sent.type === "tx" && sent.tx.id === message.tx);
-      pending = pending.filter(({ tx }) => tx.id !== message.tx);
-      rebuild();
+      drop(({ tx }) => tx.id === message.tx);
       setDone((steps) =>
         steps.filter((step) => {
           step.txs = step.txs?.filter((id) => id !== message.tx);
@@ -180,8 +187,7 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     },
     undone(message) {
       settle((sent) => sent.type === "undo" && sent.id === message.id);
-      pending = pending.filter(({ guess }) => guess !== message.id);
-      rebuild();
+      drop(({ guess }) => guess === message.id);
       const step = undoing.get(message.id);
       undoing.delete(message.id);
       if (step) step.txs = message.txs;

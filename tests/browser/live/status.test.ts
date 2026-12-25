@@ -68,7 +68,7 @@ test("a refused change shows a notice with its text, and the close button remove
   const notice = page.locator(".notice");
   await notice.waitFor({ state: "visible" });
   expect(await notice.textContent()).toContain(
-    "A change did not land. Changed in version 1 by test-agent",
+    "A change did not land. Test agent changed the same thing first.",
   );
 
   await notice.locator('button[aria-label="Close"]').click();
@@ -114,8 +114,8 @@ test("at most four notices show, newest lowest, and older ones are dismissed", a
 
   const texts = await page.locator(".notice .notice-text").allTextContents();
   expect(texts.some((text) => text.includes("agent-1"))).toBe(false);
-  expect(texts[0]).toContain("agent-2");
-  expect(texts[3]).toContain("agent-5");
+  expect(texts[0]).toContain("Agent 2");
+  expect(texts[3]).toContain("Agent 5");
 
   const boxes = await page
     .locator(".notice")

@@ -131,3 +131,21 @@ test("the deck is a file: a server that starts again on the same folder has ever
   await second.stop();
   await rm(data, { recursive: true, force: true });
 });
+
+test("letters typed right after an undo and a redo stay, whatever the server says meanwhile", async () => {
+  const page = await open();
+  const { x, y } = await openPointOf(page, "s2b5");
+  await page.mouse.dblclick(x, y);
+  await page.keyboard.press("Control+End");
+  for (let round = 0; round < 12; round++) {
+    await page.keyboard.type(" a");
+    await page.keyboard.press("Control+z");
+    await page.keyboard.press("Control+Shift+z");
+    await page.keyboard.type("b");
+  }
+  await page.keyboard.press("Escape");
+  await saved(page);
+  const text = await page.locator('[data-block="s2b5"]').innerText();
+  expect(text).toBe(`New boats${" ab".repeat(12)}`);
+  await page.close();
+});
