@@ -2,7 +2,8 @@ import { diff } from "./diff.js";
 import { nodesIn } from "./model.js";
 import { changedBy, changesNothing, collide, malformed, perform, Refused } from "./operations.js";
 
-export { NewerFormat, parseDeck, same } from "./model.js";
+export { isId, NewerFormat, parseDeck, same } from "./model.js";
+export { changedBy } from "./operations.js";
 export { diff };
 
 /**
@@ -20,6 +21,7 @@ export { diff };
  * @property {string[]} [unlock] locked blocks that this may change
  * @property {'refuse' | 'skip'} onStale on a refusal: drop the whole transaction, or only that operation and the other half of its move
  * @property {number} [undoes] the version that this takes back in full
+ * @property {string} [note] the note of a person that this is an answer to
  *
  * @typedef {{ version: number, tx: Tx, inverse: Op[] }} Entry one line of a deck's log: what landed, and what takes it back
  * @typedef {{ op: Op, why: 'stale' | 'locked' | 'gone' | 'invalid', message: string, by?: string | null }} Refusal

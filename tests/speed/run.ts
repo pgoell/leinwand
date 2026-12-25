@@ -106,6 +106,6 @@ for (const when of ["right after the zoom", "after that"]) {
 }
 
 await browser.close();
-await server.stop(true);
+await server.stop();
 await rm(data, { recursive: true, force: true });
 process.exit(ms < OPEN_MS && dropped === 0 ? 0 : 1);

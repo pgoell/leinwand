@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { app, boxOf, scaleOf, settled } from "./app.ts";
+import { app, boxOf, scaleOf, settled } from "../app.ts";
 
 const { open } = app();
 
