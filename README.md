@@ -35,6 +35,72 @@ ssh -L 4640:localhost:4640 <host>
 | In front, behind | Ctrl+] and Ctrl+[, with Shift all the way |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
 
+## Connect an agent
+
+Start leinwand and open the deck in the browser once: that is how a deck begins. Then give an agent the MCP server `bun src/agent/mcp.ts`. The commands below set it up for one run and leave the agent's own config alone. Run them in this folder. In each, `$PWD/src/agent/mcp.ts` is the full path of the server.
+
+| Setting | What it is | Without it |
+|---|---|---|
+| `LEINWAND_URL` | where leinwand runs | `http://localhost:4640` |
+| `LEINWAND_DECK` | the deck, as in `/?deck=NAME` | `sample` |
+| `LEINWAND_AGENT` | the name that people see | `Agent` |
+
+```sh
+ASK='I am writing you notes in leinwand. Wait for a note, do what it asks, look at the picture, answer it, and wait for the next one.'
+```
+
+**Claude Code** (tried with 2.1.358):
+
+```sh
+claude -p "$ASK" --strict-mcp-config --allowedTools "mcp__leinwand__*" --mcp-config '{"mcpServers":{"leinwand":{
+  "command":"bun","args":["'$PWD'/src/agent/mcp.ts"],"env":{"LEINWAND_AGENT":"Claude"}}}}'
+```
+
+**Codex** (tried with 0.177.3). `codex exec` rejects whatever needs an approval, so the last setting approves these tools:
+
+```sh
+codex exec -s read-only \
+  -c 'mcp_servers.leinwand.command="bun"' \
+  -c "mcp_servers.leinwand.args=[\"$PWD/src/agent/mcp.ts\"]" \
+  -c 'mcp_servers.leinwand.env={LEINWAND_AGENT="Codex"}' \
+  -c 'mcp_servers.leinwand.default_tools_approval_mode="approve"' \
+  "$ASK"
+```
+
+**Antigravity** (tried with 1.6.4) has no flag for an MCP server. It reads `.agents/mcp_config.json` in the folder it starts in, so make a folder for it with this file, and write out the full path:
+
+```json
+{ "mcpServers": { "leinwand": {
+  "command": "bun", "args": ["/full/path/to/leinwand/src/agent/mcp.ts"], "env": { "LEINWAND_AGENT": "Antigravity" } } } }
+```
+
+```sh
+agy -p "$ASK" --settings '{"permissions":{"allow":["mcp(leinwand/*)"]}}'
+```
+
+| Tool | What it does |
+|---|---|
+| `read_deck` | the slides in order, each block with its id, place and text, and the version; `full` for all of it as JSON |
+| `read_slide` | one slide in full |
+| `change` | sets, adds and deletes, all or nothing; refused where a person is typing or has changed something the agent has not seen |
+| `picture` | a PNG of one slide with the latest change in it; needs `mise run browser` once |
+| `wait_for_note` | the next note of a person, or "No note yet" after 45 seconds (Codex ends a tool call after 60) |
+| `answer_note` | tells the person what was done |
+
+All that an agent does for one note is one step of undo for the person who wrote it.
+
+The same tools work on the command line, with the same settings from the environment. Calls with the same `LEINWAND_AGENT` count as one writer, so give each of several agents a name of its own.
+
+```sh
+bun src/agent/cli.ts --help          # the tools
+bun src/agent/cli.ts change --help   # one tool, with the form of an operation
+bun src/agent/cli.ts read_deck
+bun src/agent/cli.ts change --base 0 --ops '[{"t":"set","id":"s2b1","path":"content/size","value":48}]'
+bun src/agent/cli.ts picture --slide s2 --out s2.png
+```
+
+`bun tests/speed/agent.ts` measures the time from a call of `change` over MCP until the change is on screen.
+
 ## Setup
 
 Needs [mise](https://mise.jdx.dev).

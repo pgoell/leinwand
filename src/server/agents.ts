@@ -2,6 +2,7 @@ import type { Who } from "../live/index.ts";
 import { isPlaced } from "../session/content.ts";
 import { shoot } from "./camera.ts";
 import type { Decks, Live } from "./decks.ts";
+import { misshapen } from "./shapes.ts";
 
 const LONGEST_WAIT_S = 50;
 
@@ -33,9 +34,10 @@ function withBlocks(
   };
 }
 
-async function nextNote(live: Live, who: Who, seconds: number) {
+/** @param gone fires when the agent has hung up: a note given to it then would be lost */
+async function nextNote(live: Live, who: Who, seconds: number, gone: AbortSignal) {
   const until = Date.now() + Math.min(Math.max(seconds, 0), LONGEST_WAIT_S) * 1000;
-  for (;;) {
+  while (!gone.aborted) {
     const note = live.room.take(who);
     if (note) return note;
     const left = until - Date.now();
@@ -44,10 +46,12 @@ async function nextNote(live: Live, who: Who, seconds: number) {
       const wake = () => {
         clearTimeout(timer);
         live.waiters.delete(wake);
+        gone.removeEventListener("abort", wake);
         resolve();
       };
       const timer = setTimeout(wake, left);
       live.waiters.add(wake);
+      gone.addEventListener("abort", wake);
     });
   }
 }
@@ -55,18 +59,26 @@ async function nextNote(live: Live, who: Who, seconds: number) {
 /** What an agent sent, from the address and the body: not checked yet. */
 // biome-ignore lint/suspicious/noExplicitAny: every route checks the fields it reads
 type Ask = Record<string, any>;
-type Route = (live: Live, ask: Ask, decks: Decks, origin: string) => Response | Promise<Response>;
+type Route = (live: Live, ask: Ask, decks: Decks, request: Request) => Response | Promise<Response>;
 
 const noSlide = (ask: Ask) => refusal(404, `There is no slide ${JSON.stringify(ask.slide)}`);
 
 /** Runs a route for an agent that has said who it is, and shows the person that it is there. */
 const asAgent =
-  (run: (live: Live, ask: Ask, who: Who, decks: Decks) => Response | Promise<Response>): Route =>
-  (live, ask, decks) => {
+  (
+    run: (
+      live: Live,
+      ask: Ask,
+      who: Who,
+      decks: Decks,
+      gone: AbortSignal,
+    ) => Response | Promise<Response>,
+  ): Route =>
+  (live, ask, decks, request) => {
     const who = whoOf(ask);
     if (!who) return refusal(400, "Say who you are: actor (letters, digits, - and _) and name");
     decks.seen(live, who);
-    return run(live, ask, who, decks);
+    return run(live, ask, who, decks, request.signal);
   };
 
 const notesOf = (live: Live) => ({
@@ -82,14 +94,23 @@ const ROUTES: Record<string, Route> = {
     if (!slide) return noSlide(ask);
     return Response.json({ deck: live.id, version: deck.version, id: ask.slide, slide });
   },
-  async "GET png"(live, ask, _decks, origin) {
+  async "GET png"(live, ask, _decks, request) {
     const deck = live.room.deck();
     if (!deck.slides[ask.slide]) return noSlide(ask);
-    const png = await shoot(origin, live.id, ask.slide, Number(ask.version ?? deck.version));
-    return new Response(png, { headers: { "content-type": "image/png" } });
+    const { origin } = new URL(request.url);
+    const version = Number(ask.version ?? deck.version);
+    if (!(version <= deck.version)) return refusal(400, `The deck has version ${deck.version}`);
+    try {
+      const png = await shoot(origin, live.id, ask.slide, version);
+      return new Response(png, { headers: { "content-type": "image/png" } });
+    } catch (error) {
+      return refusal(500, `No picture: ${(error as Error).message}`);
+    }
   },
   "POST change": asAgent((live, ask, who, decks) => {
     if (!Array.isArray(ask.ops)) return refusal(400, "ops must be a list of operations");
+    const wrong = misshapen(live.room.deck(), ask.ops);
+    if (wrong.length > 0) return Response.json({ refused: wrong });
     const { entry, refused } = live.room.submit({
       id: crypto.randomUUID(),
       actor: who.actor,
@@ -101,8 +122,8 @@ const ROUTES: Record<string, Route> = {
     decks.say(live, { back: [], all: entry ? [{ type: "entry", entry }] : [] });
     return Response.json({ version: entry?.version, refused });
   }),
-  "GET notes": asAgent(async (live, ask, who, decks) => {
-    const note = await nextNote(live, who, Number(ask.wait ?? 25));
+  "GET notes": asAgent(async (live, ask, who, decks, gone) => {
+    const note = await nextNote(live, who, Number(ask.wait ?? 25), gone);
     if (note) decks.say(live, notesOf(live));
     return Response.json({ note: note ? withBlocks(live, note) : null });
   }),
@@ -132,5 +153,5 @@ export async function answerAgent(request: Request, url: URL, decks: Decks) {
   const ask: Ask = { ...Object.fromEntries(url.searchParams), ...body };
   const live = await decks.get(String(ask.deck ?? "sample"));
   if (!live) return refusal(404, `There is no deck ${JSON.stringify(ask.deck)}`);
-  return route(live, ask, decks, url.origin);
+  return route(live, ask, decks, request);
 }

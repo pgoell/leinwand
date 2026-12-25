@@ -22,6 +22,8 @@ const RASTER: Record<string, string> = {
   "image/gif": "gif",
   "image/webp": "webp",
 };
+/** Longer than an agent may wait for a note: Bun hangs up on a request that is silent for this long. */
+const SILENT_S = 60;
 const ASSET_NAME = /^[A-Za-z0-9_-]+\.(png|jpg|gif|webp|svg)$/;
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 const HEADERS = {
@@ -98,6 +100,7 @@ export function serve(options: { port: number; data: string }) {
   const server = Bun.serve<Seat>({
     hostname: "127.0.0.1",
     port: options.port,
+    idleTimeout: SILENT_S,
     async fetch(request, bun) {
       if (!isOurs(request)) return new Response("Not from here", { status: 403 });
       const url = new URL(request.url);
