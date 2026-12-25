@@ -19,7 +19,9 @@
     "checkJs": true,
     "types": [
       "bun"
-    ]
+    ],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js"
   },
   "include": [
     "src",

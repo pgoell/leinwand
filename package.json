@@ -5,9 +5,21 @@
   "version": "0.1.0",
   "description": "Slides that a person and agents make together, by hand and live",
   "devDependencies": {
+    "@babel/core": "7",
+    "@babel/preset-typescript": "7",
     "@biomejs/biome": "^2.5.7",
+    "@types/babel__core": "^7.20.5",
     "@types/bun": "^1.5.0",
+    "babel-preset-solid": "^1.9.19",
+    "playwright": "^1.66.1",
     "typescript": "^7.0.2",
     "vitest": "4.1.11"
+  },
+  "dependencies": {
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.26.0",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.45.0",
+    "solid-js": "1"
   }
 }

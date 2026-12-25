@@ -1,0 +1,55 @@
+.text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 8px 12px;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  line-break: auto;
+}
+
+.text p,
+.text ul,
+.text ol {
+  margin: 0;
+}
+
+.text ul,
+.text ol {
+  padding: 0 0 0 1.25em;
+}
+
+.text ol {
+  padding-left: 1.75em;
+}
+
+.text.inset :is(ul, ol) {
+  padding: 0;
+  list-style-position: inside;
+}
+
+.text strong {
+  font-weight: 700;
+}
+
+.typing {
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/** Mixed with the colour of the text, so that it shows on a box in the accent colour too. */
+.typing ::selection {
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, currentcolor 55%, var(--accent)) 35%,
+    transparent
+  );
+}
+
+/** A slide that can scroll would jump when the caret goes past its edge. */
+.slide-content:has(.typing),
+.viewport:has(.typing) {
+  overflow: clip;
+}
