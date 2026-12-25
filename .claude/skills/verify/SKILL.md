@@ -7,40 +7,51 @@ description: Run a change in the real leinwand and keep evidence that it works. 
 
 Passing tests are not this. To verify is to run what you changed the way its user will, and to keep what you saw.
 
-<!-- Fill in the five sections below for leinwand once it has
-something to start, or let the pstack skill create-verification-skill write
-them in place of this file, keeping Rules. Then run this skill three times
-from a clean checkout: all three runs must give the same result in under a
-minute. Then delete this comment and "Not filled in yet". -->
-
-## Not filled in yet
-
-Until the sections below are filled in: run `mise run test`, and write "verify skill not filled in" under "Not checked" in the pull request.
-
 ## Launch
 
-<!-- The one command that starts the app from a clean checkout, on dev data
-only, and how to tell it is up: a port, a log line, a health URL. -->
+```sh
+mise run browser                       # once: the Chromium the drive uses, into .browsers
+LEINWAND_PORT=4649 LEINWAND_DATA=$(mktemp -d) mise run dev &
+```
+
+It is up when it prints `leinwand is up at http://localhost:4649/`. The deck is the made-up one from `src/sample`; the server binds `127.0.0.1` only. A reload of the page shows the code as it is on disk, so there is no need to start it again after an edit.
 
 ## Doctor
 
-<!-- One read-only check that says whether a running instance is worth
-driving: the process is up, it is this build, the port is ours. -->
+```sh
+curl -fsS http://localhost:4649/deck | jq -r .title    # Tidewater Kayak Club
+```
+
+Anything else, or no answer: the port is not ours or the server is down. Launch again on a free port.
 
 ## Drive
 
-<!-- How to reach a change the way its user does: a CLI call, an HTTP request,
-a browser flow, a script. Then the flows that must always work, one line each:
-the steps and the result to expect. -->
+```sh
+mise run verify:drive http://localhost:4649/
+```
+
+It drives the flows that must always work, in the project's own headless Chromium, with real mouse and key events, and prints one line each:
+
+- open a slide: a click on the second slide zooms into it
+- select: a click on the title selects it
+- move: a drag moves it, and the deck has the new place
+- undo the move: Ctrl+Z puts it back
+- type: a double-click opens the title, typing lands in it, Escape ends it
+- undo the typing: Ctrl+Z takes the whole stretch back
+
+For the flow your change touches, write a few lines of Playwright against the same address in the same way (real `page.mouse` and `page.keyboard`, a screenshot at the end), and look at the screenshot. `window.leinwand.deck()` in the page is the deck. Never use the shared Chrome on port 9222.
 
 ## Evidence
 
-<!-- What to keep from a run: the command and its output, a screenshot, a log
-line. It goes under Testing in the pull request. -->
+The lines the drive printed, and the screenshots it wrote to `.verify/` (one per flow; the folder is ignored by git). Look at the screenshots before you call it done. The lines go under Testing in the pull request.
 
 ## Cleanup
 
-<!-- How to stop what Launch started, and what to delete. Never the evidence. -->
+```sh
+kill %1        # or: fuser -k 4649/tcp
+```
+
+Delete the folder `LEINWAND_DATA` pointed at. Keep `.verify/` until the pull request is open.
 
 ## Rules
 

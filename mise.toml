@@ -24,6 +24,10 @@ run = "bun src/server/index.ts"
 description = "Measure opening and dragging in a deck of 200 slides"
 run = "bun tests/speed/run.ts"
 
+[tasks."verify:drive"]
+description = "Select, move, type and undo in a running app, as the verify skill asks: give its address"
+run = "bun tests/verify/drive.ts"
+
 [tasks.browser]
 description = "Download the Chromium that the browser tests drive, into .browsers"
 run = "bun --bun run playwright install chromium-headless-shell"
