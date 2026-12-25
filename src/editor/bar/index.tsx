@@ -306,7 +306,7 @@ export function Bar(props: { session: Session; view: View }): JSX.Element {
 
               <BarButton
                 label="Smaller text"
-                disabled={text().size <= MIN_FONT_SIZE}
+                disabled={texts().every(({ content }) => content.size <= MIN_FONT_SIZE)}
                 onClick={() => changeSize(-1)}
               >
                 <MinusIcon />
@@ -314,7 +314,7 @@ export function Bar(props: { session: Session; view: View }): JSX.Element {
               <span class="bar-size">{text().size}</span>
               <BarButton
                 label="Larger text"
-                disabled={text().size >= MAX_FONT_SIZE}
+                disabled={texts().every(({ content }) => content.size >= MAX_FONT_SIZE)}
                 onClick={() => changeSize(1)}
               >
                 <PlusIcon />

@@ -43,6 +43,16 @@ test("a change that joins the step before it is undone and redone with it", () =
   expect(session.deck().slides).toEqual(before.slides);
 });
 
+test("a change joins nothing when the commit before it changed nothing", () => {
+  const session = createSession(sampleDeck());
+  session.commit([move("s1b1")]);
+  session.commit([move("s1b1")]);
+  session.commit([move("s1b2")], { joins: true });
+  session.undo();
+  expect(session.deck().slides.s1?.blocks.s1b1?.box).toEqual(moved);
+  expect(session.canUndo()).toBe(true);
+});
+
 test("a new change ends what could be done again", () => {
   const session = createSession(sampleDeck());
   session.commit([move("s1b1")]);

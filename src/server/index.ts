@@ -31,7 +31,7 @@ const HEADERS = {
 function isOurs(request: Request) {
   const host = request.headers.get("host") ?? "";
   const origin = request.headers.get("origin");
-  return LOOPBACK.test(host) && (origin === null || new URL(origin).host === host);
+  return LOOPBACK.test(host) && (origin === null || URL.parse(origin)?.host === host);
 }
 
 async function keepAsset(request: Request, folder: string) {

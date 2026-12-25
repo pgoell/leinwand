@@ -51,6 +51,8 @@ test("a request from another site is refused", async () => {
   const url = new URL(page.url());
   const foreign = await fetch(`${url.origin}/deck`, { headers: { origin: "https://example.com" } });
   expect(foreign.status).toBe(403);
+  const sandboxed = await fetch(`${url.origin}/deck`, { headers: { origin: "null" } });
+  expect(sandboxed.status).toBe(403);
   const own = await fetch(`${url.origin}/deck`);
   expect(own.status).toBe(200);
   await page.close();

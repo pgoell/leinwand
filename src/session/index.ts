@@ -27,7 +27,8 @@ export type Session = {
   /**
    * Makes a change that shows at once and is one step of undo. Returns what was refused.
    *
-   * @param options `joins`: the change belongs to the step before it, such as a box that follows its text
+   * @param options `joins`: the change belongs to the commit right before it, such as a box that
+   *   follows its text. If that commit changed nothing, this one is a step of its own.
    */
   commit(ops: Op[], options?: { joins?: boolean }): Refusal[];
   undo(): void;
@@ -55,6 +56,7 @@ export function createSession(start: Deck, actor = "person"): Session {
   const log: Entry[] = [];
   const [done, setDone] = createSignal<number[][]>([]);
   const [undone, setUndone] = createSignal<number[][]>([]);
+  let canJoin = false;
   const [openSlide, setOpenSlide] = createSignal<string | null>(null);
   const [selection, setSelection] = createSignal<string[]>([]);
   const [editing, setEditing] = createSignal<{ id: string; caret: Caret } | null>(null);
@@ -79,6 +81,7 @@ export function createSession(start: Deck, actor = "person"): Session {
 
   function takeBack(from: Accessor<number[][]>, setFrom: typeof setDone, setTo: typeof setDone) {
     const step = from().at(-1);
+    canJoin = false;
     if (step === undefined) return;
     batch(() => {
       const back = step.toReversed().flatMap((version) => {
@@ -105,12 +108,13 @@ export function createSession(start: Deck, actor = "person"): Session {
           onStale: "refuse",
         });
         if (entry) {
-          const last = options?.joins ? done().at(-1) : undefined;
+          const last = options?.joins && canJoin ? done().at(-1) : undefined;
           setDone((steps) =>
             last ? [...steps.slice(0, -1), [...last, entry.version]] : [...steps, [entry.version]],
           );
           setUndone([]);
         }
+        canJoin = entry !== undefined;
         return refused;
       });
     },

@@ -7,14 +7,21 @@ Slides that a person and agents make together, by hand and live
 [docs/plan.md](../docs/plan.md) holds what it must feel like, the order of work and the stack. Read it before you add a module or a dependency.
 
 - `src/deck/`: the deck, and the one way to change it: `apply`. `diff`, `undo` and the rules for conflicts and locks live here. It came from pptxkit at `38de120`, in JavaScript with JSDoc types. It runs in the browser and on the server, so it imports nothing from either.
-- `tests/`: vitest
+- `src/session/`: one person's open deck in the browser. It is the only caller of `apply` there: `commit`, `undo`, `redo`, and what the person looks at (open slide, selection, the text being typed in). It also says what a block's content looks like (text, shape, picture).
+- `src/editor/`: the interface, in SolidJS. `canvas/` draws the slides and holds the camera, `gestures/` is the pointer on the open slide (select, move, snap, resize), `text/` is typing with ProseMirror, `bar/` is the bar at the selection, `commands/` is keys, clipboard, adding things and the top toolbar.
+- `src/server/`: the Bun server. It builds the editor, serves it on `127.0.0.1` and keeps uploaded pictures.
+- `src/sample/`: the made-up deck that the app and the tests start with.
+- `tests/`: vitest. `tests/browser/` drives the running app in a Chromium of the project's own (`.browsers/`), with real mouse and key events. `tests/speed/` measures a deck of 200 slides.
 
 ## Commands
 
 mise owns every command. `mise tasks` lists them.
 
 ```sh
-mise run test           # vitest
+mise run dev            # the app at http://localhost:4640/
+mise run browser        # once: the Chromium for the browser tests
+mise run test           # vitest, the browser tests included
+mise run speed          # opening and dragging with 200 slides
 mise run lint           # biome check, tsc --noEmit
 mise run fmt            # biome format
 mise run check-commits  # cocogitto on unpushed commits
