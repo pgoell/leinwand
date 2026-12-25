@@ -96,8 +96,14 @@ export function createSync(start: Deck, who: Who, link: Link, onChange: () => vo
     outbox = outbox.filter((message) => !isIt(message));
   };
 
+  /** A refusal in words for the person: who was first, if the room knows them by name. */
+  function inWords({ why, by, message }: Refusal) {
+    const name = people().find(({ actor }) => actor === by)?.name;
+    return why === "stale" && name ? `${name} changed the same thing first.` : message;
+  }
+
   function notice(refused: Refusal[]) {
-    const texts = [...new Set(refused.map(({ message }) => message))];
+    const texts = [...new Set(refused.map(inWords))];
     if (texts.length === 0) return;
     const text = `A change did not land. ${texts.join(" ")}`;
     setNotices((all) => [...all, { id: crypto.randomUUID(), text }]);

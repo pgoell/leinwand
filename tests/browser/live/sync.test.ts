@@ -87,7 +87,7 @@ test("a change made offline over one that someone else made meanwhile is refused
   await saved(page);
   expect(await boxOf(page, "s2b1")).toEqual(theirs);
   const notices = await page.evaluate(() => leinwand.notices().map(({ text }) => text));
-  expect(notices).toEqual(["A change did not land. Changed in version 1 by test-agent"]);
+  expect(notices).toEqual(["A change did not land. Test agent changed the same thing first."]);
   await page.close();
 });
 

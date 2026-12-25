@@ -118,7 +118,7 @@ export function serve(options: { port: number; data: string }) {
   });
 
   return {
-    port: server.port,
+    port: Number(server.port),
     /** Writes what is not written yet and stops. */
     async stop() {
       await decks.flush();
