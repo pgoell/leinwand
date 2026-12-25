@@ -31,6 +31,21 @@ test("a block is drawn where the deck says, at the camera's scale", async () => 
   await page.close();
 });
 
+test("one notch of a mouse wheel with Ctrl zooms by a fifth, around the pointer", async () => {
+  const page = await open();
+  const before = await scaleOf(page);
+  const block = await page.locator('[data-block="s2b5"]').boundingBox();
+  await page.mouse.move(block?.x ?? 0, block?.y ?? 0);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => (await scaleOf(page)) / before).toBeCloseTo(Math.exp(0.2), 2);
+  const after = await page.locator('[data-block="s2b5"]').boundingBox();
+  expect(after?.x).toBeCloseTo(block?.x ?? 0, 0);
+  expect(after?.y).toBeCloseTo(block?.y ?? 0, 0);
+  await page.close();
+});
+
 test("a request from another site is refused", async () => {
   const page = await open({ slide: null });
   const url = new URL(page.url());

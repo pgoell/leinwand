@@ -1,6 +1,7 @@
 import type { Box } from "../../deck/index.js";
 import { blockIds, type Placed, type Session } from "../../session/index.ts";
 import type { View } from "../canvas/index.tsx";
+import { fitText } from "../text/index.tsx";
 import { type Handle, resize } from "./resize.ts";
 import { type Guide, move, type Snap, targetsOf } from "./snap.ts";
 
@@ -70,6 +71,7 @@ function boxDrag(
         Object.entries(latest).map(([id, value]) => ({ t: "set", id, path: "box", value })),
       );
       session.setPreview(null);
+      fitText(session, Object.keys(latest));
     },
     cancel: () => session.setPreview(null),
   };
@@ -84,7 +86,7 @@ export const moveDrag = (session: Session, view: View, start: Point): Drag => ({
   ),
 });
 
-/** Resizes the selected blocks. A picture among them keeps its shape at the corners unless Shift is held. */
+/** Resizes the selected blocks. A picture among them keeps its shape at the corners, as Shift does for all. */
 export function resizeDrag(session: Session, view: View, start: Point, handle: Handle): Drag {
   const chosen = new Set(session.selection());
   const picture = placedOn(session).some(
@@ -95,7 +97,7 @@ export function resizeDrag(session: Session, view: View, start: Point, handle: H
     kind: "resize",
     cursor: cursorOf(handle),
     ...boxDrag(session, view, start, (boxes, way, { shift }, snap) =>
-      resize(boxes, handle, way, { keepRatio: shift !== holds, snap }),
+      resize(boxes, handle, way, { keepRatio: shift || holds, snap }),
     ),
   };
 }

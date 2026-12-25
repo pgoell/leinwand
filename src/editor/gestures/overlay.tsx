@@ -150,7 +150,7 @@ export function Overlay(props: {
           </Show>
         )}
       </For>
-      <Show when={resizable()}>
+      <Show when={editing() === undefined && resizable()}>
         {(box) => (
           <>
             <Show when={session.selection().length > 1}>

@@ -8,6 +8,8 @@ const GAP = 0.12;
 const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 8;
 const FLIGHT_MS = 180;
+/** A pinch sends small steps and a mouse wheel steps of 100 and more: both zoom by at most a fifth at once. */
+const WHEEL_NOTCH = 20;
 
 /** How many slides lie side by side: a handful in one row, more in a grid about as wide as a screen. */
 export const columnsFor = (count: number) =>
@@ -99,7 +101,8 @@ export function createCamera(
       setCamera({ k, x: x - event.deltaX, y: y - event.deltaY });
       return;
     }
-    const next = Math.min(Math.max(k * Math.exp(-event.deltaY * 0.01), MIN_ZOOM), MAX_ZOOM);
+    const turn = Math.max(Math.min(event.deltaY, WHEEL_NOTCH), -WHEEL_NOTCH);
+    const next = Math.min(Math.max(k * Math.exp(-turn * 0.01), MIN_ZOOM), MAX_ZOOM);
     setCamera({
       k: next,
       x: event.clientX - ((event.clientX - x) * next) / k,

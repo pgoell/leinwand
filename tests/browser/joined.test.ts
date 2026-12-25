@@ -71,3 +71,68 @@ test("Delete removes the selection, the bar's buttons order and delete, and undo
   expect(await page.evaluate(() => leinwand.selection())).toEqual([]);
   await page.close();
 });
+
+test("the bar stays while typing makes the box taller, and follows it", async () => {
+  const page = await open();
+  const { x, y } = await openPointOf(page, "s2b5");
+  await page.mouse.dblclick(x, y);
+  const before = await page.locator(".bar").boundingBox();
+  for (let line = 0; line < 3; line++) await page.keyboard.press("Enter");
+  await page.keyboard.type("more");
+  expect(await page.locator(".bar").isVisible()).toBe(true);
+  expect((await page.locator(".bar").boundingBox())?.y).toBe(before?.y);
+  await page.close();
+});
+
+test("a larger font steps every text from its own size and makes its box fit, as one step", async () => {
+  const page = await open();
+  await pick(page, ["s2b1", "s2b6"]);
+  const sizes = async () =>
+    Promise.all(
+      ["s2b1", "s2b6"].map(async (id) => (await block(page, id))?.content.size as number),
+    );
+  expect(await sizes()).toEqual([64, 32]);
+  for (let step = 0; step < 4; step++) await button(page, "Larger text").click();
+  expect(await sizes()).toEqual([144, 56]);
+  const fits = await page.locator('[data-block="s2b1"]').evaluate((element) => {
+    const text = element.firstElementChild as HTMLElement;
+    return text.scrollHeight <= (element as HTMLElement).offsetHeight;
+  });
+  expect(fits).toBe(true);
+  expect((await block(page, "s2b1"))?.box?.h).toBeGreaterThan(120);
+  await page.keyboard.press(`${MOD}+z`);
+  expect(await sizes()).toEqual([120, 48]);
+  for (let step = 0; step < 3; step++) await page.keyboard.press(`${MOD}+z`);
+  expect(await sizes()).toEqual([64, 32]);
+  expect((await block(page, "s2b1"))?.box?.h).toBe(120);
+  await page.close();
+});
+
+test("undo in an open text ends the typing once it reaches a step about something else", async () => {
+  const page = await open();
+  await pick(page, ["s2b5"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("ABC");
+  await page.keyboard.press(`${MOD}+z`);
+  expect(await parasOf(page, "s2b5")).toEqual([{ runs: [{ text: "New boats" }] }]);
+  expect((await page.evaluate(() => leinwand.editing()))?.id).toBe("s2b5");
+  await page.keyboard.press(`${MOD}+z`);
+  expect(await page.evaluate(() => leinwand.editing())).toBeNull();
+  expect((await block(page, "s2b5"))?.box?.y).toBe(340);
+  await page.close();
+});
+
+test("the bar hides while a frame is drawn and when the selection leaves the screen", async () => {
+  const page = await open();
+  await page.mouse.move(250, 250);
+  await page.mouse.down();
+  await page.mouse.move(900, 700, { steps: 4 });
+  expect((await page.evaluate(() => leinwand.selection())).length).toBeGreaterThan(0);
+  expect(await page.locator(".bar").count()).toBe(0);
+  await page.mouse.up();
+  expect(await page.locator(".bar").count()).toBe(1);
+  await page.mouse.wheel(0, 3000);
+  await expect.poll(() => page.locator(".bar").count()).toBe(0);
+  await page.close();
+});

@@ -10,7 +10,7 @@ import {
 } from "../../session/index.ts";
 import type { View } from "../canvas/index.tsx";
 import { duplicate, remove, reorder } from "../commands/index.tsx";
-import { type Mark, textMarks } from "../text/index.tsx";
+import { fitText, type Mark, textMarks } from "../text/index.tsx";
 import {
   AlignCenterIcon,
   AlignLeftIcon,
@@ -100,9 +100,30 @@ export function Bar(props: { session: Session; view: View }): JSX.Element {
     return result;
   });
 
-  const visible = createMemo(
-    () => selected().length > 0 && Object.keys(session.preview).length === 0,
+  const [isPressing, setPressing] = createSignal(false);
+  const pressed = (event: PointerEvent) =>
+    setPressing((event.target as Element).closest?.(".chrome") === null);
+  const released = () => setPressing(false);
+  window.addEventListener("pointerdown", pressed, true);
+  window.addEventListener("pointerup", released, true);
+  window.addEventListener("pointercancel", released, true);
+  onCleanup(() => {
+    window.removeEventListener("pointerdown", pressed, true);
+    window.removeEventListener("pointerup", released, true);
+    window.removeEventListener("pointercancel", released, true);
+  });
+
+  const bounds = createMemo(() =>
+    unionBox(selected().map(({ id, block }) => session.preview[id] ?? block.box)),
   );
+  const isInView = createMemo(() => {
+    const box = bounds();
+    if (!box) return false;
+    const { x, y, w, h } = view.toScreen(box);
+    return x < view.size().w && y < view.size().h && x + w > 0 && y + h > 0;
+  });
+  const isGesture = () => isPressing() || Object.keys(session.preview).length > 0;
+  const visible = createMemo(() => isInView() && (session.editing() !== null || !isGesture()));
 
   const fillable = createMemo<FillBlock[]>(() =>
     selected().flatMap(({ id, block }) =>
@@ -124,9 +145,9 @@ export function Bar(props: { session: Session; view: View }): JSX.Element {
   const firstText = createMemo(() => texts()[0]?.content);
 
   const position = createMemo(() => {
-    const bounds = unionBox(selected().map(({ block }) => block.box));
-    if (!bounds) return { x: 0, y: 0, placed: "above" as const };
-    return placeBar(view.toScreen(bounds), barSize(), view.size());
+    const box = bounds();
+    if (!box) return { x: 0, y: 0, placed: "above" as const };
+    return placeBar(view.toScreen(box), barSize(), view.size());
   });
 
   const flipPaletteUp = createMemo(() => {
@@ -207,14 +228,17 @@ export function Bar(props: { session: Session; view: View }): JSX.Element {
   }
 
   function changeSize(direction: -1 | 1) {
-    const current = firstText()?.size;
-    if (current === undefined) return;
-    const next = stepSize(current, direction);
-    if (next === current) return;
-    commitFor(
-      texts().map((item) => item.id),
-      "content/size",
-      next,
+    session.commit(
+      texts().map(({ id, content }) => ({
+        t: "set",
+        id,
+        path: "content/size",
+        value: stepSize(content.size, direction),
+      })),
+    );
+    fitText(
+      session,
+      texts().map(({ id }) => id),
     );
   }
 

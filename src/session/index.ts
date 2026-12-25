@@ -24,8 +24,12 @@ export type Caret = "end" | "all" | { x: number; y: number };
 export type Session = {
   actor: string;
   deck: Accessor<Deck>;
-  /** Makes a change that shows at once and is one step of undo. Returns what was refused. */
-  commit(ops: Op[]): Refusal[];
+  /**
+   * Makes a change that shows at once and is one step of undo. Returns what was refused.
+   *
+   * @param options `joins`: the change belongs to the step before it, such as a box that follows its text
+   */
+  commit(ops: Op[], options?: { joins?: boolean }): Refusal[];
   undo(): void;
   redo(): void;
   canUndo: Accessor<boolean>;
@@ -49,8 +53,8 @@ export type Session = {
 export function createSession(start: Deck, actor = "person"): Session {
   const [deck, setDeck] = createSignal(start);
   const log: Entry[] = [];
-  const [done, setDone] = createSignal<number[]>([]);
-  const [undone, setUndone] = createSignal<number[]>([]);
+  const [done, setDone] = createSignal<number[][]>([]);
+  const [undone, setUndone] = createSignal<number[][]>([]);
   const [openSlide, setOpenSlide] = createSignal<string | null>(null);
   const [selection, setSelection] = createSignal<string[]>([]);
   const [editing, setEditing] = createSignal<{ id: string; caret: Caret } | null>(null);
@@ -73,13 +77,16 @@ export function createSession(start: Deck, actor = "person"): Session {
     if (text && slideOf(deck(), text.id) !== openSlide()) setEditing(null);
   }
 
-  function takeBack(from: Accessor<number[]>, setFrom: typeof setDone, setTo: typeof setDone) {
-    const version = from().at(-1);
-    if (version === undefined) return;
+  function takeBack(from: Accessor<number[][]>, setFrom: typeof setDone, setTo: typeof setDone) {
+    const step = from().at(-1);
+    if (step === undefined) return;
     batch(() => {
-      const { entry } = land(undoOf(deck(), log, version, actor).tx);
-      setFrom((versions) => versions.slice(0, -1));
-      if (entry) setTo((versions) => [...versions, entry.version]);
+      const back = step.toReversed().flatMap((version) => {
+        const { entry } = land(undoOf(deck(), log, version, actor).tx);
+        return entry ? [entry.version] : [];
+      });
+      setFrom((steps) => steps.slice(0, -1));
+      if (back.length > 0) setTo((steps) => [...steps, back]);
       dropWhatIsGone();
     });
   }
@@ -87,7 +94,7 @@ export function createSession(start: Deck, actor = "person"): Session {
   return {
     actor,
     deck,
-    commit(ops) {
+    commit(ops, options) {
       return batch(() => {
         const base = deck().version;
         const { entry, refused } = land({
@@ -98,7 +105,10 @@ export function createSession(start: Deck, actor = "person"): Session {
           onStale: "refuse",
         });
         if (entry) {
-          setDone((versions) => [...versions, entry.version]);
+          const last = options?.joins ? done().at(-1) : undefined;
+          setDone((steps) =>
+            last ? [...steps.slice(0, -1), [...last, entry.version]] : [...steps, [entry.version]],
+          );
           setUndone([]);
         }
         return refused;

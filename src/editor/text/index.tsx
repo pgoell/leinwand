@@ -3,9 +3,10 @@ import { createMemo, createRenderEffect, type JSX, Show } from "solid-js";
 import { type Session, slideOf, type TextContent } from "../../session/index.ts";
 import { toElements } from "./document.ts";
 import { hasMark, type Mark, setMark } from "./paras.ts";
-import { openEditor, Typing } from "./typing.tsx";
+import { fitText, openEditor, Typing } from "./typing.tsx";
 
 export type { Mark } from "./paras.ts";
+export { fitText };
 
 /**
  * Bold, italic and lists for the bar: on the marked stretch while a text is
@@ -43,6 +44,10 @@ export function textMarks(session: Session): {
           path: "content/paras",
           value: setMark(paras, mark, on),
         })),
+      );
+      fitText(
+        session,
+        texts().map(({ id }) => id),
       );
     },
   };

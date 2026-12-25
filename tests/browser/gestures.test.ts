@@ -230,7 +230,7 @@ test("Shift keeps a move on one axis", async () => {
 
 test("the block stays under the pointer when zoomed in, and when the wheel turns mid-drag", async () => {
   const page = await open();
-  await zoom(page, await centreOf(page, "s2b5"), -120);
+  for (let notch = 0; notch < 7; notch++) await zoom(page, await centreOf(page, "s2b5"), -120);
   const scale = await scaleOf(page);
   expect(scale).toBeGreaterThan(2);
   const grabbed = await pointIn(page, "s2b5", 0.25, 0.5);
@@ -311,7 +311,7 @@ test("several blocks resize together", async () => {
   await page.close();
 });
 
-test("a picture keeps its shape at a corner until Shift is held", async () => {
+test("a picture keeps its shape at a corner, with and without Shift", async () => {
   const page = await open({ slide: "s3" });
   const picture = await centreOf(page, "s3b3");
   await page.mouse.click(picture.x, picture.y);
@@ -319,7 +319,7 @@ test("a picture keeps its shape at a corner until Shift is held", async () => {
     await pullHandle(page, "se", { x: -76, y: -100 });
     expect(await boxOf(page, "s3b3")).toEqual({ x: 1040, y: 240, w: 684, h: 513 });
     await page.keyboard.down("Shift");
-    expect(await boxOf(page, "s3b3")).toEqual({ x: 1040, y: 240, w: 684, h: 470 });
+    expect(await boxOf(page, "s3b3")).toEqual({ x: 1040, y: 240, w: 684, h: 513 });
     await page.keyboard.up("Shift");
   });
   expect(await inDeck(page, "s3b3")).toEqual({ x: 1040, y: 240, w: 684, h: 513 });
@@ -378,38 +378,6 @@ test("a double-click opens a text where it was clicked, and its pointer is left 
   await page.mouse.dblclick(card.x, card.y);
   expect(await editing()).toBeNull();
   expect(await selected(page)).toEqual(["s2b2"]);
-  await page.close();
-});
-
-test("while a text is typed in, its handles resize it and lie outside it", async () => {
-  const page = await open();
-  const { x, y } = await pointIn(page, "s2b1", 0.2, 0.5);
-  await page.mouse.dblclick(x, y);
-  const text = await page.locator('[data-block="s2b1"]').boundingBox();
-  const inside = await page.evaluate(
-    (rect) => {
-      const near = [rect.x + 1, rect.y + rect.height / 2] as const;
-      return document
-        .elementFromPoint(...near)
-        ?.closest("[data-block]")
-        ?.getAttribute("data-block");
-    },
-    text as NonNullable<typeof text>,
-  );
-  expect(inside).toBe("s2b1");
-  await withoutSnap(page, async () => {
-    const handle = await page.locator('[data-handle="e"]').boundingBox();
-    if (!handle) throw new Error("No handle");
-    await pull(
-      page,
-      { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 },
-      { x: -200, y: 0 },
-    );
-  });
-  expect((await inDeck(page, "s2b1"))?.w).toBe(1200);
-  expect((await page.evaluate(() => window.leinwand.editing()))?.id).toBe("s2b1");
-  await undo(page);
-  expect((await inDeck(page, "s2b1"))?.w).toBe(1400);
   await page.close();
 });
 

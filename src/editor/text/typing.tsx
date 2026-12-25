@@ -39,6 +39,22 @@ function heightOf(text: HTMLElement) {
 }
 
 /**
+ * Makes the boxes of texts tall enough for all of their text, as part of the
+ * step of undo before it: after a larger font, a narrower box, a new list.
+ */
+export function fitText(session: Session, ids: string[]) {
+  const deck = session.deck();
+  const ops: Op[] = ids.flatMap((id) => {
+    const block = deck.slides[slideOf(deck, id) ?? ""]?.blocks[id];
+    const text = document.querySelector<HTMLElement>(`[data-block="${CSS.escape(id)}"] > .text`);
+    if (!isPlaced(block) || block.content.type !== "text" || !text) return [];
+    const h = heightOf(text);
+    return h > block.box.h ? [{ t: "set", id, path: "box", value: { ...block.box, h } }] : [];
+  });
+  if (ops.length > 0) session.commit(ops, { joins: true });
+}
+
+/**
  * A text while it is typed in. What is typed lands in the deck after a pause,
  * before anything else is pressed, and when the typing ends, however it ends.
  */
@@ -97,6 +113,15 @@ export function Typing(props: {
     land([{ t: "set", id, path: "content/paras", value }, ...grown]);
   }
 
+  /** Undo and redo stay in the text while they change it. A step about something else ends the typing. */
+  function stepUnlessElsewhere(can: boolean, step: () => void) {
+    if (!can) return;
+    const before = blockNow()?.content;
+    step();
+    const after = blockNow()?.content;
+    if (after && after === before) session.stopEditing();
+  }
+
   /** An emptied text waits, so that deleting it is one step together with its last characters. */
   const saveUnlessEmptied = () => !isBlank(editor.paras()) && save();
 
@@ -123,11 +148,11 @@ export function Typing(props: {
       onStep: saveUnlessEmptied,
       onUndo() {
         save();
-        session.undo();
+        stepUnlessElsewhere(session.canUndo(), session.undo);
       },
       onRedo() {
         save();
-        session.redo();
+        stepUnlessElsewhere(session.canRedo(), session.redo);
       },
       onEscape: () => session.stopEditing(),
     });
