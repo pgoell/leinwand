@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import type { Content, Session, ShapeContent, TextContent } from "../../src/session/index.ts";
-import { app, MOD, pick } from "./app.ts";
+import type { Content, Session, ShapeContent, TextContent } from "../../../src/session/index.ts";
+import { app, MOD, pick } from "../app.ts";
 
 declare global {
   interface Window {

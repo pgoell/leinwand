@@ -18,6 +18,7 @@ const MOVE_EVERY_MS = 1000 / 120;
 
 const data = await mkdtemp(`${tmpdir()}/leinwand-speed-`);
 const server = serve({ port: 0, data });
+await server.ready;
 const browser = await chromium.launch();
 const url = `http://localhost:${server.port}/?slides=${SLIDES}&blocks=${BLOCKS_PER_SLIDE}`;
 
@@ -106,6 +107,6 @@ for (const when of ["right after the zoom", "after that"]) {
 }
 
 await browser.close();
-await server.stop(true);
+await server.stop();
 await rm(data, { recursive: true, force: true });
 process.exit(ms < OPEN_MS && dropped === 0 ? 0 : 1);

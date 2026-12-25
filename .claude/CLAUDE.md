@@ -7,9 +7,11 @@ Slides that a person and agents make together, by hand and live
 [docs/plan.md](../docs/plan.md) holds what it must feel like, the order of work and the stack. Read it before you add a module or a dependency.
 
 - `src/deck/`: the deck, and the one way to change it: `apply`. `diff`, `undo` and the rules for conflicts and locks live here. It came from pptxkit at `38de120`, in JavaScript with JSDoc types. It runs in the browser and on the server, so it imports nothing from either.
-- `src/session/`: one person's open deck in the browser. It is the only caller of `apply` there: `commit`, `undo`, `redo`, and what the person looks at (open slide, selection, the text being typed in). It also says what a block's content looks like (text, shape, picture).
-- `src/editor/`: the interface, in SolidJS. `canvas/` draws the slides and holds the camera, `gestures/` is the pointer on the open slide (select, move, snap, resize), `text/` is typing with ProseMirror, `bar/` is the bar at the selection, `commands/` is keys, clipboard, adding things and the top toolbar.
-- `src/server/`: the Bun server. It builds the editor, serves it on `127.0.0.1` and keeps uploaded pictures.
+- `src/live/`: what browser and server say to each other, and the `Room`: one deck that several writers change at once. It is the only place on the server that changes a deck, always through `apply`: it puts transactions in order, runs undo, and refuses a change to a block that a person is typing in or moving.
+- `src/session/`: one person's open deck in the browser. A change shows at once on top of what the room has confirmed, waits in an outbox while the connection is down, and is one step of undo. It also holds what the person looks at (open slide, selection, the text being typed in) and says what a block's content looks like (text, shape, picture).
+- `src/editor/`: the interface, in SolidJS. `canvas/` draws the slides and holds the camera, `gestures/` is the pointer on the open slide (select, move, snap, resize), `text/` is typing with ProseMirror, `bar/` is the bar at the selection, `commands/` is keys, clipboard, adding things and the top toolbar, `agents/` is the note to an agent, who else is there and the connection's status.
+- `src/server/`: the Bun server on `127.0.0.1`. It builds and serves the editor, keeps each open deck as a room and a file, speaks WebSocket to browsers and HTTP under `/agent/` to agents, and takes PNGs of slides with a Chromium of its own.
+- `src/agent/`: one table of tools for agents, as an MCP server over stdio and as a command line. Both only call the server's `/agent/` routes.
 - `src/sample/`: the made-up deck that the app and the tests start with.
 - `tests/`: vitest. `tests/browser/` drives the running app in a Chromium of the project's own (`.browsers/`), with real mouse and key events. `tests/speed/` measures a deck of 200 slides.
 
@@ -22,6 +24,8 @@ mise run dev            # the app at http://localhost:4640/
 mise run browser        # once: the Chromium for the browser tests
 mise run test           # vitest, the browser tests included
 mise run speed          # opening and dragging with 200 slides
+mise run speed:agent    # from an agent's call to the change on screen
+mise run agent -- --help  # what an agent can do, from the command line
 mise run lint           # biome check, tsc --noEmit
 mise run fmt            # biome format
 mise run check-commits  # cocogitto on unpushed commits

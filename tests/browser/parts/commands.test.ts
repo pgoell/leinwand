@@ -1,8 +1,8 @@
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import type { Deck } from "../../src/deck/index.js";
-import type { Placed, Session } from "../../src/session/index.ts";
-import { app, boxOf, MOD, pick, settled } from "./app.ts";
+import type { Deck } from "../../../src/deck/index.js";
+import type { Placed, Session } from "../../../src/session/index.ts";
+import { app, boxOf, MOD, pick, settled } from "../app.ts";
 
 declare const window: { leinwand: Session };
 

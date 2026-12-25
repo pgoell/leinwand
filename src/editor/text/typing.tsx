@@ -67,7 +67,7 @@ export function Typing(props: {
 }) {
   const { session, id } = props;
   const [, setOpen] = openEditor(session);
-  const paras = createMemo(() => props.content.paras);
+  const paras = createMemo(() => props.content.paras, undefined, { equals: same });
   let element!: HTMLDivElement;
   let editor: Editor;
   let isPending = false;

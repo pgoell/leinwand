@@ -17,12 +17,20 @@ run = [
 ]
 
 [tasks.dev]
-description = "Start the app with a made-up deck at http://localhost:4640/"
+description = "Start the app at http://localhost:4640/; a deck that is new starts as the made-up one"
 run = "bun src/server/index.ts"
 
 [tasks.speed]
 description = "Measure opening and dragging in a deck of 200 slides"
 run = "bun tests/speed/run.ts"
+
+[tasks."speed:agent"]
+description = "Measure the time from an agent's call through MCP to the change on a person's screen"
+run = "bun tests/speed/agent.ts"
+
+[tasks.agent]
+description = "What an agent can do, from the command line: mise run agent -- --help"
+run = "bun src/agent/cli.ts"
 
 [tasks."verify:drive"]
 description = "Select, move, type and undo in a running app, as the verify skill asks: give its address"

@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import type { Caret, Content, Para, Session } from "../../src/session/index.ts";
-import { app, boxOf, MOD, openPointOf, pick } from "./app.ts";
+import type { Caret, Content, Para, Session } from "../../../src/session/index.ts";
+import { app, boxOf, MOD, openPointOf, pick } from "../app.ts";
 
 declare const leinwand: Session;
 

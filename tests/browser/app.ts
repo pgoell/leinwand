@@ -23,18 +23,26 @@ export function app() {
   });
   afterAll(async () => {
     await browser?.close();
-    await server?.stop(true);
+    await server?.stop();
     await rm(data, { recursive: true, force: true });
   });
 
   return {
     url: (query = "") => `http://localhost:${server.port}/${query}`,
-    async open(options: { slide?: string | null; query?: string } = {}): Promise<Page> {
+    /**
+     * @param options `deck` names the deck; without it the page gets a deck of its own.
+     */
+    async open(
+      options: { slide?: string | null; query?: string; deck?: string } = {},
+    ): Promise<Page> {
       const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
       page.on("pageerror", (error) => {
         throw error;
       });
-      await page.goto(`http://localhost:${server.port}/${options.query ?? ""}`);
+      await wire(page);
+      const query = options.query ?? "";
+      const deck = `deck=${options.deck ?? freshDeck()}`;
+      await page.goto(`http://localhost:${server.port}/${query}${query ? "&" : "?"}${deck}`);
       await page.waitForSelector(".slide");
       const slide = options.slide === undefined ? "s2" : options.slide;
       if (slide !== null) {
@@ -44,7 +52,60 @@ export function app() {
       }
       return page;
     },
+    /** What an agent does: one call to the server's `/agent/` routes for a deck. */
+    async agent(deck: string, route: string, ask: Record<string, unknown> = {}) {
+      const body = { deck, actor: "test-agent", name: "Test agent", ...ask };
+      const isRead = ["deck", "slide"].includes(route);
+      const query = new URLSearchParams(body as Record<string, string>);
+      const response = await fetch(
+        `http://localhost:${server.port}/agent/${route}${isRead ? `?${query}` : ""}`,
+        isRead
+          ? undefined
+          : {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            },
+      );
+      return response.json();
+    },
   };
+}
+
+export const freshDeck = () => `test-${crypto.randomUUID().slice(0, 8)}`;
+
+type Wire = { cut(): Promise<void>; mend(): void };
+const wires = new WeakMap<Page, Wire>();
+
+/** Puts the page's socket to the server under the test's hand. */
+async function wire(page: Page) {
+  let isCut = false;
+  const open = new Set<{ close(): Promise<void> }>();
+  await page.routeWebSocket(/\/live/, (socket) => {
+    if (isCut) {
+      socket.close();
+      return;
+    }
+    socket.connectToServer();
+    open.add(socket);
+  });
+  wires.set(page, {
+    async cut() {
+      isCut = true;
+      await Promise.all([...open].map((socket) => socket.close()));
+      open.clear();
+    },
+    mend() {
+      isCut = false;
+    },
+  });
+}
+
+/** Breaks the page's connection to the server, and brings it back. */
+export function wireOf(page: Page) {
+  const found = wires.get(page);
+  if (!found) throw new Error("This page was not opened by the harness");
+  return found;
 }
 
 /** Waits until the camera has stopped. */

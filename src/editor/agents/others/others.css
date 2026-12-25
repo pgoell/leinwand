@@ -1,0 +1,79 @@
+.people {
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+  max-width: calc(50% - 240px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  gap: 7px;
+  min-width: 0;
+  height: 20px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 12px;
+}
+
+.people span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.people [data-kind="agent"] i {
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  pointer-events: none;
+  outline: calc(2 * var(--px)) solid var(--mark);
+  outline-offset: calc(4 * var(--px));
+  animation: mark-fade linear forwards;
+}
+
+.mark.held {
+  animation: none;
+  outline-style: dashed;
+}
+
+.mark span {
+  position: absolute;
+  left: calc(-6 * var(--px));
+  bottom: calc(100% + 5 * var(--px));
+  padding: calc(2 * var(--px)) calc(6 * var(--px));
+  border-radius: calc(4 * var(--px)) calc(4 * var(--px)) 0 0;
+  background: var(--mark);
+  color: #fff;
+  font-size: calc(11 * var(--px));
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@keyframes mark-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

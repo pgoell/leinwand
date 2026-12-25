@@ -1,7 +1,7 @@
 import type { Page } from "playwright";
 import { expect, test } from "vitest";
-import type { Session } from "../../src/session/index.ts";
-import { app, type Box, boxOf, centreOf, MOD, scaleOf, selected } from "./app.ts";
+import type { Session } from "../../../src/session/index.ts";
+import { app, type Box, boxOf, centreOf, MOD, scaleOf, selected } from "../app.ts";
 
 declare const window: Window & { leinwand: Session };
 
