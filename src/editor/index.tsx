@@ -6,8 +6,7 @@ import { Canvas } from "./canvas/index.tsx";
 import { installCommands, Toolbar } from "./commands/index.tsx";
 import { Gestures } from "./gestures/index.tsx";
 
-const slides = new URLSearchParams(location.search).get("slides");
-const response = await fetch(slides ? `/deck?slides=${encodeURIComponent(slides)}` : "/deck");
+const response = await fetch(`/deck${location.search}`);
 const session = createSession(parseDeck(await response.json()));
 
 Object.assign(window, { leinwand: session });
@@ -29,4 +28,4 @@ render(
   document.body,
 );
 
-requestAnimationFrame(() => performance.mark("leinwand:ready"));
+requestAnimationFrame(() => setTimeout(() => performance.mark("leinwand:painted")));

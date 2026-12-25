@@ -20,6 +20,10 @@ run = [
 description = "Start the app with a made-up deck at http://localhost:4640/"
 run = "bun src/server/index.ts"
 
+[tasks.speed]
+description = "Measure opening and dragging in a deck of 200 slides"
+run = "bun tests/speed/run.ts"
+
 [tasks.browser]
 description = "Download the Chromium that the browser tests drive, into .browsers"
 run = "bun --bun run playwright install chromium-headless-shell"

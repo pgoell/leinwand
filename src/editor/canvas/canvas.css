@@ -112,6 +112,11 @@ body {
   cursor: pointer;
 }
 
+.panel button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .panel button:hover:not(:disabled) {
   background: #f0f1f4;
 }
@@ -119,11 +124,6 @@ body {
 .panel button.on {
   background: var(--accent-soft);
   color: var(--accent);
-}
-
-.panel button:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .panel .divider {

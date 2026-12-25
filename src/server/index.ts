@@ -72,7 +72,8 @@ export function serve(options: { port: number; data: string }) {
       return new Response(PAGE, { headers: { "content-type": "text/html" } });
     if (url.pathname === "/deck") {
       const count = Number(url.searchParams.get("slides") ?? 3);
-      return Response.json(sampleDeck(Math.min(Math.max(count, 1), 1000)));
+      const perSlide = Number(url.searchParams.get("blocks") ?? 0);
+      return Response.json(sampleDeck(Math.min(Math.max(count, 1), 1000), Math.min(perSlide, 100)));
     }
     if (url.pathname.startsWith("/assets/")) return asset(url.pathname.slice(8), assets);
     const file = (await bundle()).get(url.pathname.slice(1));

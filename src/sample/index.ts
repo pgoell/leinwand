@@ -94,13 +94,37 @@ const picture = (prefix: string): Record<string, Block> =>
 
 const KINDS = [title, cards, picture];
 
-/** A made-up deck. More than three slides repeat the first three, for tests of speed. */
-export function sampleDeck(count = 3): Deck {
+/** Small labels and dots in rows along the bottom, until the slide has `perSlide` blocks. */
+function padded(prefix: string, own: Record<string, Block>, perSlide: number) {
+  const extra: [Box, Content][] = [];
+  for (let index = Object.keys(own).length; index < perSlide; index++) {
+    const place = box(120 + (index % 12) * 140, 920 + Math.floor(index / 12) * 50, 120, 36);
+    extra.push([
+      place,
+      index % 2 ? text(plain(`Note ${index}`), 20, { color: MUTED }) : rect(SAND),
+    ]);
+  }
+  const more = Object.entries(blocks(`${prefix}x`, extra)).map(
+    ([id, block], index): [string, Block] => [id, { ...block, order: order(100 + index) }],
+  );
+  return { ...own, ...Object.fromEntries(more) };
+}
+
+/**
+ * A made-up deck. More than three slides repeat the first three, and
+ * `perSlide` fills every slide up to that many blocks, for tests of speed.
+ */
+export function sampleDeck(count = 3, perSlide = 0): Deck {
   const slides: Record<string, Slide> = {};
   for (let index = 0; index < count; index++) {
     const id = `s${index + 1}`;
     const kind = KINDS[index % KINDS.length] ?? title;
-    slides[id] = { order: order(index), layout: "blank", blocks: kind(id), builds: {} };
+    slides[id] = {
+      order: order(index),
+      layout: "blank",
+      blocks: padded(id, kind(id), perSlide),
+      builds: {},
+    };
   }
   return {
     schema: 1,
