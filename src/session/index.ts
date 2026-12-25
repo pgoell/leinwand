@@ -66,6 +66,8 @@ export type Session = {
   notes: Accessor<NoteState[]>;
   /** Writes a note to an agent about the selected blocks of the open slide. */
   ask(text: string): void;
+  /** Whether `undo` would now take back what an agent did for this note, and nothing else. */
+  undoesNote(noteId: string): boolean;
 };
 
 /**
@@ -152,5 +154,6 @@ export function createSession(start: Deck, options: { link?: Link; who?: Who } =
       const slide = openSlide();
       if (slide !== null) sync.ask({ id: freshId(), text, slide, blocks: selection() });
     },
+    undoesNote: sync.isLastStep,
   };
 }
