@@ -1,0 +1,97 @@
+.slide.open {
+  z-index: 1;
+}
+
+.slide.open .block {
+  cursor: move;
+}
+
+.slide.open .block [contenteditable="true"] {
+  cursor: text;
+}
+
+.gestures {
+  --guide: #f0386b;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.gestures > *,
+.handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+}
+
+.outline {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 40%);
+}
+
+.outline.hovered {
+  opacity: 0.45;
+}
+
+.outline:has(~ .group),
+.outline.group {
+  outline-width: 1px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+}
+
+.outline.editing {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px rgb(47 111 237 / 16%);
+}
+
+.handle {
+  pointer-events: auto;
+}
+
+.handle > i {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(20 30 50 / 20%);
+}
+
+.handle[data-handle="n"] > i,
+.handle[data-handle="s"] > i {
+  width: 18px;
+  height: 7px;
+}
+
+.handle[data-handle="e"] > i,
+.handle[data-handle="w"] > i {
+  width: 7px;
+  height: 18px;
+}
+
+.guide.x {
+  border-left: 1px solid var(--guide);
+}
+
+.guide.y {
+  border-top: 1px solid var(--guide);
+}
+
+.frame {
+  border: 1px solid var(--accent);
+  background: rgb(47 111 237 / 10%);
+}
+
+.shield {
+  inset: -20000px;
+  pointer-events: auto;
+}

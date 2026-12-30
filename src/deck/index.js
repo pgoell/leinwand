@@ -9,6 +9,7 @@ export { diff };
  * @typedef {import('./model.js').Deck} Deck
  * @typedef {import('./model.js').Slide} Slide
  * @typedef {import('./model.js').Block} Block
+ * @typedef {import('./model.js').Box} Box
  * @typedef {import('./operations.js').Op} Op
  *
  * @typedef {object} Tx
